@@ -1,0 +1,41 @@
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+
+<div class="language-switcher">
+    <select class="form-select form-select-sm" @bind="selectedCulture">
+        @foreach (var culture in supportedCultures)
+        {
+            <option value="@culture.Name">@culture.NativeName</option>
+        }
+    </select>
+</div>
+
+@code {
+    private CultureInfo[] supportedCultures = new[]
+    {
+        new CultureInfo("en"),
+        new CultureInfo("ta-IN")
+    };
+
+    private string selectedCulture
+    {
+        get => CultureInfo.CurrentCulture.Name;
+        set
+        {
+            if (CultureInfo.CurrentCulture.Name != value)
+            {
+                var uri = new Uri(Navigation.Uri)
+                    .GetComponents(UriComponents.PathAndQuery, UriFormat.Unescaped);
+                
+                // Store culture selection locally
+                JSRuntime.InvokeVoidAsync("localStorage.setItem", "blazorCulture", value).AsTask().ContinueWith(_ =>
+                {
+                    // Reload to apply the culture
+                    Navigation.NavigateTo(uri, forceLoad: true);
+                });
+            }
+        }
+    }
+}

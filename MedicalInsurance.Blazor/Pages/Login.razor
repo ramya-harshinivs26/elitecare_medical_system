@@ -1,0 +1,159 @@
+@page "/"
+@page "/login"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@using MedicalInsurance.Blazor.Auth
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthService AuthService
+@inject LocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<MedicalInsurance.Blazor.SharedResource> Loc
+
+<PageTitle>@Loc["LoginTitle"]</PageTitle>
+
+<div class="container-fluid d-flex justify-content-center align-items-center vh-100 login-bg">
+    <div class="col-md-4">
+        <div class="custom-card shadow-lg p-5 border-0">
+            <div class="text-center mb-4">
+                <div class="logo-icon mb-3">
+                    <span class="display-4 text-gradient">+</span>
+                </div>
+                <h2 class="fw-bold m-0 text-gradient">@Loc["WelcomeMessage"]</h2>
+                <p class="text-muted-custom">@Loc["LoginTitle"]</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger-custom fade show mb-4 shadow-sm" role="alert">
+                    <div class="d-flex align-items-center">
+                        <span class="alert-icon mr-2">⚠</span>
+                        <div>@errorMessage</div>
+                    </div>
+                </div>
+            }
+
+            <EditForm Model="loginModel" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+                
+                <div class="mb-4 form-floating-custom">
+                    <label class="form-label-custom">@Loc["EmailAddress"]</label>
+                    <InputText @bind-Value="loginModel.Email" type="email" class="form-control-custom" placeholder="name@example.com" />
+                </div>
+
+                <div class="mb-4 form-floating-custom">
+                    <div class="d-flex justify-content-between">
+                        <label class="form-label-custom">@Loc["Password"]</label>
+                        <a href="/forgot-password" class="text-primary-custom text-decoration-none text-small fw-bold">Forgot?</a>
+                    </div>
+                    <InputText @bind-Value="loginModel.Password" type="password" class="form-control-custom" placeholder="@Loc["Password"]" />
+                </div>
+
+                <button type="submit" class="btn-custom btn-primary-custom w-100 py-3 mt-2 shadow" disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        <span>Logging in...</span>
+                    }
+                    else
+                    {
+                        <span class="fw-bold">@Loc["LoginButton"]</span>
+                    }
+                </button>
+
+                <div class="text-center mt-4">
+                    <p class="text-muted-custom">@Loc["RegisterLink"]</p>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginDTO loginModel = new();
+    private bool isLoading = false;
+    private string errorMessage = string.Empty;
+
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var result = await AuthService.LoginAsync(loginModel);
+            
+            if (result.Success)
+            {
+                if (result.Success)
+                {
+                    await LocalStorage.SetItemAsync("authToken", result.Token);
+                    ((JwtAuthStateProvider)AuthStateProvider).NotifyUserAuthentication(result.Token);
+
+                    switch (result.UserRole)
+                    {
+                        case "Insuree":
+                            Navigation.NavigateTo("/insurees");
+                            break;
+
+                        case "InsuranceAdmin":
+                        case "Finance":
+                            Navigation.NavigateTo("/home"); // Redirect to the new Operations Dashboard
+                            break;
+
+                        case "HospitalAdmin":
+                        case "Hospital":
+                            Navigation.NavigateTo("/hospital/dashboard"); // Redirect to correct hospital dashboard
+                            break;
+
+                        default:
+                            Navigation.NavigateTo("/home");
+                            break;
+                    }
+                }
+            }
+            else
+            {
+                errorMessage = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"A network error occurred. Please try again. {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                var token = await LocalStorage.GetItemAsync("authToken");
+                if (!string.IsNullOrEmpty(token))
+                {
+                    var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                    if (authState.User.Identity?.IsAuthenticated == true)
+                    {
+                        var user = authState.User;
+                        if (user.IsInRole("Insuree"))
+                            Navigation.NavigateTo("/insurees");
+                        else if (user.IsInRole("Hospital") || user.IsInRole("HospitalAdmin"))
+                            Navigation.NavigateTo("/hospital/dashboard");
+                        else
+                            Navigation.NavigateTo("/home");
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore JS interop errors if pre-rendering
+            }
+        }
+    }
+}

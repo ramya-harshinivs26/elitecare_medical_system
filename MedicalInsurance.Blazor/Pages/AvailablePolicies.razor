@@ -1,0 +1,196 @@
+@page "/available-policies"
+@using Microsoft.AspNetCore.Components.Authorization
+@using MedicalInsurance.Application.DTO
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Insuree")]
+
+<PageTitle>Available Policies - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">Policy Catalogue</h1>
+            <p class="text-muted-custom">Explore our range of health insurance categories, sub-categories, and plans.</p>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading available policies...</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <!-- Sidebar for Categories -->
+            <div class="col-lg-3">
+                <div class="custom-card shadow-sm h-100">
+                    <div class="card-header bg-white border-bottom p-3">
+                        <h6 class="mb-0 fw-bold">Categories</h6>
+                    </div>
+                    <div class="list-group list-group-flush rounded-bottom">
+                        @foreach (var cat in categories)
+                        {
+                            <button class="list-group-item list-group-item-action py-3 @(selectedCategoryId == cat.PolicyCategoryId ? "active bg-primary-custom text-white border-primary-custom" : "")"
+                                    @onclick="() => SelectCategory(cat.PolicyCategoryId)">
+                                <div class="fw-bold">@cat.CategoryName</div>
+                                @if (selectedCategoryId != cat.PolicyCategoryId)
+                                {
+                                    <small class="text-muted text-truncate d-block">Click to view sub-categories</small>
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content for SubCategories & Plans -->
+            <div class="col-lg-9">
+                @if (string.IsNullOrEmpty(selectedCategoryId))
+                {
+                    <div class="custom-card shadow-sm h-100 d-flex align-items-center justify-content-center p-5 text-center">
+                        <div>
+                            <i class="bi bi-arrow-left-circle fs-1 text-muted mb-3"></i>
+                            <h5 class="text-muted">Select a category to view available plans</h5>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    var subCats = subCategories.Where(s => s.PolicyCategoryId == selectedCategoryId).ToList();
+                    
+                    if (!subCats.Any())
+                    {
+                        <div class="alert alert-info-custom">No sub-categories available for the selected category.</div>
+                    }
+                    else
+                    {
+                        <ul class="nav nav-pills custom-pills mb-4" role="tablist">
+                            @foreach (var subCat in subCats)
+                            {
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link @(selectedSubCategoryId == subCat.PolicySubCategoryId ? "active" : "")"
+                                            @onclick="() => SelectSubCategory(subCat.PolicySubCategoryId)">
+                                        @subCat.SubCategoryName
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+
+                        @if (!string.IsNullOrEmpty(selectedSubCategoryId))
+                        {
+                            var activePlans = plans.Where(p => p.PolicySubCategoryId == selectedSubCategoryId).ToList();
+
+                            if (!activePlans.Any())
+                            {
+                                <div class="alert alert-warning-custom">No plans found for this sub-category.</div>
+                            }
+                            else
+                            {
+                                <div class="row g-4">
+                                    @foreach (var plan in activePlans)
+                                    {
+                                        <div class="col-md-6 col-xl-4">
+                                            <div class="custom-card shadow-sm h-100 plan-card position-relative transition-hover">
+                                                <div class="card-header bg-white border-bottom p-4 text-center">
+                                                    <h5 class="fw-bold text-primary mb-1">@plan.PlanName</h5>
+                                                </div>
+                                                <div class="card-body p-4 text-center">
+                                                    <h3 class="fw-bold mb-3">₹@plan.CoverageAmount.ToString("N0")</h3>
+                                                    <div class="mb-4 text-start">
+                                                        <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                                                            <span class="text-muted">Premium</span>
+                                                            <span class="fw-bold">₹@plan.PremiumAmount.ToString("N0")</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                                                            <span class="text-muted">Deductible</span>
+                                                            <span class="fw-bold">₹@plan.DeductibleAmount.ToString("N0")</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                                                            <span class="text-muted">Co-Pay</span>
+                                                            <span class="fw-bold">@plan.CoPayPercentage%</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between">
+                                                            <span class="text-muted">Waiting Period</span>
+                                                            <span class="fw-bold">@plan.WaitingPeriodMonths Days</span>
+                                                        </div>
+                                                    </div>
+                                                    <button class="btn-custom btn-primary-custom w-100 mt-2" @onclick="() => BuyPolicy(plan.PolicyPlanId)">
+                                                        Buy Policy
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+
+    private List<PolicyCategoryEntity> categories = new();
+    private List<PolicySubCategoryEntity> subCategories = new();
+    private List<PolicyPlanEntity> plans = new();
+
+    private string selectedCategoryId = string.Empty;
+    private string selectedSubCategoryId = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categories = await Http.GetFromJsonAsync<List<PolicyCategoryEntity>>("api/PolicyCategory") ?? new();
+            subCategories = await Http.GetFromJsonAsync<List<PolicySubCategoryEntity>>("api/PolicySubCategory") ?? new();
+            plans = await Http.GetFromJsonAsync<List<PolicyPlanEntity>>("api/PolicyPlan") ?? new();
+
+            if (categories.Any())
+            {
+                SelectCategory(categories.First().PolicyCategoryId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading policies: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void SelectCategory(string categoryId)
+    {
+        selectedCategoryId = categoryId;
+        var subCats = subCategories.Where(s => s.PolicyCategoryId == categoryId).ToList();
+        if (subCats.Any())
+        {
+            selectedSubCategoryId = subCats.First().PolicySubCategoryId;
+        }
+        else
+        {
+            selectedSubCategoryId = string.Empty;
+        }
+    }
+
+    private void SelectSubCategory(string subCategoryId)
+    {
+        selectedSubCategoryId = subCategoryId;
+    }
+
+    private void BuyPolicy(string planId)
+    {
+        Navigation.NavigateTo($"/purchase-policy?planId={Uri.EscapeDataString(planId)}");
+    }
+}

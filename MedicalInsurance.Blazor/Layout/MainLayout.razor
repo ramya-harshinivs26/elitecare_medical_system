@@ -1,0 +1,51 @@
+@inherits LayoutComponentBase
+@using Microsoft.Extensions.Localization
+@using MedicalInsurance.Blazor.Components
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject MedicalInsurance.Blazor.Services.LocalStorageService LocalStorage
+@inject IStringLocalizer<MedicalInsurance.Blazor.SharedResource> Loc
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4 auth-top-row">
+            <CultureSwitcher />
+            <AuthorizeView>
+                <Authorized>
+
+                    <div class="user-info d-flex align-items-center">
+                        <span class="welcome-text me-3">@Loc["Welcome"], @context.User.Identity?.Name</span>
+                        <button class="btn btn-link logout-btn ms-2" @onclick="HandleLogout">@Loc["Logout"]</button>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="login" class="ms-3">@Loc["Login"]</a>
+                </NotAuthorized>
+            </AuthorizeView>
+            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank" class="ms-3">About</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<AppToasts />
+
+@code {
+    /// <summary>
+    /// Handles the logout process and redirects to the login page.
+    /// </summary>
+    private async Task HandleLogout()
+    {
+        await LocalStorage.RemoveItemAsync("authToken");
+        var authProvider = (MedicalInsurance.Blazor.Auth.JwtAuthStateProvider)AuthStateProvider;
+        authProvider.NotifyUserLogout();
+        NavigationManager.NavigateTo("/login");
+    }
+}

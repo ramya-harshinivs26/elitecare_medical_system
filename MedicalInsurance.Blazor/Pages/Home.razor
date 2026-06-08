@@ -1,0 +1,529 @@
+@page "/home"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Application.DTOs.Reporting
+@using MedicalInsurance.Blazor.Services
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject HttpClient Http
+@inject ReportApiClientService ReportService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject MedicalInsurance.Blazor.Services.ToastService ToastService
+
+<PageTitle>EliteCare - Operations Dashboard</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- Hero Header                                                  -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="hero-banner p-5 mb-5 rounded-custom shadow-lg position-relative overflow-hidden text-white">
+        <div class="position-relative z-index-10">
+            <span class="badge bg-primary-light-custom px-3 py-2 mb-3 text-small fw-bold">
+                ⚕️ Insurance Operations Dashboard
+            </span>
+            <h1 class="display-5 fw-bold mb-2">
+                EliteCare Medical Insurance<br />Claim Processing System
+            </h1>
+            <p class="lead mb-4 col-lg-8 opacity-75">
+                Monitor insurees, policies, claims, settlements, and reporting
+                activities from a centralized administration dashboard.
+            </p>
+            @* <div class="d-flex gap-3 flex-wrap">
+                <a href="/create-claim" class="btn-custom btn-primary-custom px-4 py-2 shadow-sm">
+                    📄 New Claim
+                </a>
+                <a href="/reporting/dashboard" class="btn-custom btn-secondary-custom px-4 py-2">
+                    📊 View Reports
+                </a>
+            </div> *@
+        </div>
+        <div class="hero-glow"></div>
+    </div>
+
+    @if (isLoading)
+    {
+        <!-- Loading Skeleton -->
+        <div class="d-flex flex-column align-items-center justify-content-center py-5">
+            <div class="spinner-border text-primary-custom mb-3" role="status" style="width:3rem;height:3rem;">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="text-muted-custom fw-bold">Loading operational data…</p>
+        </div>
+    }
+    else
+    {
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!-- SECTION 1 — Business Overview                               -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="section-divider-icon">📋</span>
+            <h4 class="fw-bold mb-0">Business Overview</h4>
+        </div>
+        <div class="section-rule mb-4"></div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-sm-6 col-xl-3">
+                <div class="stats-card p-4 shadow-sm rounded-custom bg-card-glow text-center h-100">
+                    <div class="stats-icon mb-2">👥</div>
+                    <div class="text-muted text-small fw-bold text-uppercase">Total Insurees</div>
+                    <h2 class="fw-bold text-gradient-teal mt-1 mb-0">@(metrics?.TotalInsurees ?? 0)</h2>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="stats-card p-4 shadow-sm rounded-custom bg-card-glow text-center h-100">
+                    <div class="stats-icon mb-2">🛡️</div>
+                    <div class="text-muted text-small fw-bold text-uppercase">Active Policies</div>
+                    <h2 class="fw-bold text-gradient-indigo mt-1 mb-0">@(metrics?.ActivePolicies ?? 0)</h2>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="stats-card p-4 shadow-sm rounded-custom bg-card-glow text-center h-100">
+                    <div class="stats-icon mb-2">📄</div>
+                    <div class="text-muted text-small fw-bold text-uppercase">Claims Registered</div>
+                    <h2 class="fw-bold text-gradient-purple mt-1 mb-0">@(metrics?.TotalClaims ?? 0)</h2>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="stats-card p-4 shadow-sm rounded-custom bg-card-glow text-center h-100">
+                    <div class="stats-icon mb-2">💰</div>
+                    <div class="text-muted text-small fw-bold text-uppercase">Settlements Completed</div>
+                    <h2 class="fw-bold text-gradient-blue mt-1 mb-0">@(metrics?.TotalSettlements ?? 0)</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!-- SECTION 2 — Claims Lifecycle                                -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="section-divider-icon">🔄</span>
+            <h4 class="fw-bold mb-0">Claims Lifecycle</h4>
+        </div>
+        <div class="section-rule mb-4"></div>
+
+        <!-- Lifecycle flow indicator -->
+        <div class="lifecycle-flow mb-3 d-none d-lg-flex">
+            <span class="lf-node">Draft</span>
+            <span class="lf-arrow">→</span>
+            <span class="lf-node">Submitted</span>
+            <span class="lf-arrow">→</span>
+            <span class="lf-node">Under Review</span>
+            <span class="lf-arrow">→</span>
+            <span class="lf-node">Query Raised</span>
+            <span class="lf-arrow">→</span>
+            <span class="lf-node lf-success">Approved</span>
+            <span class="lf-arrow">→</span>
+            <span class="lf-node lf-success">Settled</span>
+        </div>
+
+        <div class="row g-3 mb-5">
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-draft">
+                    <div class="lc-label">Draft</div>
+                    <h3 class="fw-bold mb-0">@(metrics?.DraftClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-submitted">
+                    <div class="lc-label">Submitted</div>
+                    <h3 class="fw-bold mb-0">@(metrics?.SubmittedClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-review">
+                    <div class="lc-label">Under Review</div>
+                    <h3 class="fw-bold mb-0">@(metrics?.UnderReviewClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-query">
+                    <div class="lc-label">Query Raised</div>
+                    <h3 class="fw-bold mb-0">@(metrics?.QueryRaisedClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-approved">
+                    <div class="lc-label">Approved</div>
+                    <h3 class="fw-bold mb-0 text-success">@(metrics?.ApprovedClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-partial">
+                    <div class="lc-label">Part. Approved</div>
+                    <h3 class="fw-bold mb-0 text-primary-custom">@(metrics?.PartiallyApprovedClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-rejected">
+                    <div class="lc-label">Rejected</div>
+                    <h3 class="fw-bold mb-0 text-danger">@(metrics?.RejectedClaims ?? 0)</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="lifecycle-card text-center p-3 rounded-custom shadow-sm h-100 lc-settled">
+                    <div class="lc-label">Settled</div>
+                    <h3 class="fw-bold mb-0 text-success">@(metrics?.SettledClaims ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!-- SECTION 3 — Operations Center                               -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="section-divider-icon">🏢</span>
+            <h4 class="fw-bold mb-0">Operations Center</h4>
+        </div>
+        <div class="section-rule mb-4"></div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-sm-6 col-xl-3">
+                <a href="/insurees" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">👥</div>
+                        <h5 class="fw-bold mb-1">Insuree Management</h5>
+                        <p class="text-muted-custom text-small mb-3">Register, search and edit insuree profiles.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/medical-history" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">🏥</div>
+                        <h5 class="fw-bold mb-1">Medical Histories</h5>
+                        <p class="text-muted-custom text-small mb-3">Log diagnoses, allergies, and surgical records.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/purchase-policy" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">🛡️</div>
+                        <h5 class="fw-bold mb-1">Policy Administration</h5>
+                        <p class="text-muted-custom text-small mb-3">Enroll plans, manage coverage and premiums.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/create-claim" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">📄</div>
+                        <h5 class="fw-bold mb-1">Claims Processing</h5>
+                        <p class="text-muted-custom text-small mb-3">Create and submit cashless / reimbursement claims.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/review-dashboard" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">🔍</div>
+                        <h5 class="fw-bold mb-1">Claim Reviews</h5>
+                        <p class="text-muted-custom text-small mb-3">Assign, review, approve or reject submitted claims.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/settlement/process" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">💳</div>
+                        <h5 class="fw-bold mb-1">Settlement Processing</h5>
+                        <p class="text-muted-custom text-small mb-3">Process financial payouts for approved claims.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/hospitals" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">🏨</div>
+                        <h5 class="fw-bold mb-1">Hospital Management</h5>
+                        <p class="text-muted-custom text-small mb-3">Register and manage empanelled hospital networks.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <a href="/reporting/dashboard" class="text-decoration-none">
+                    <div class="workflow-card ops-card h-100 p-4 shadow-lg rounded-custom glass-panel border border-light text-center">
+                        <div class="fs-1 mb-2">📊</div>
+                        <h5 class="fw-bold mb-1">Reports & Analytics</h5>
+                        <p class="text-muted-custom text-small mb-3">Monthly claims, settlements, and KPI metrics.</p>
+                        <span class="ops-link-badge">Open →</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!-- SECTION 4 — Pending Actions & System Health                 -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="section-divider-icon">⚡</span>
+            <h4 class="fw-bold mb-0">Pending Actions & System Health</h4>
+        </div>
+        <div class="section-rule mb-4"></div>
+
+        <div class="row g-4 mb-5">
+            <!-- Pending Actions -->
+            <div class="col-lg-6">
+                <div class="workflow-card p-4 rounded-custom shadow-lg h-100">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="fs-5">⚠️</span>
+                        <h5 class="fw-bold mb-0">Pending Actions</h5>
+                    </div>
+                    <ul class="list-group list-group-flush action-list">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <a href="/review-dashboard" class="text-decoration-none fw-semibold">
+                                    Claims Awaiting Review
+                                </a>
+                                <small class="text-muted-custom d-block">Submitted claims needing a reviewer assignment</small>
+                            </span>
+                            <span class="badge-count @((metrics?.UnderReviewClaims ?? 0) > 0 ? "bc-warning" : "bc-ok")">
+                                @(metrics?.UnderReviewClaims ?? 0)
+                            </span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <a href="/hospital-dashboard" class="text-decoration-none fw-semibold">
+                                    Claims With Queries
+                                </a>
+                                <small class="text-muted-custom d-block">Queries raised — awaiting insuree/hospital response</small>
+                            </span>
+                            <span class="badge-count @((metrics?.QueryRaisedClaims ?? 0) > 0 ? "bc-warning" : "bc-ok")">
+                                @(metrics?.QueryRaisedClaims ?? 0)
+                            </span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <a href="/settlement/process" class="text-decoration-none fw-semibold">
+                                    Pending Settlements
+                                </a>
+                                <small class="text-muted-custom d-block">Approved claims not yet financially settled</small>
+                            </span>
+                            <span class="badge-count @((metrics?.PendingSettlements ?? 0) > 0 ? "bc-danger" : "bc-ok")">
+                                @(metrics?.PendingSettlements ?? 0)
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- System Health -->
+            <div class="col-lg-6">
+                <div class="workflow-card p-4 rounded-custom shadow-lg h-100">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="fs-5">💚</span>
+                        <h5 class="fw-bold mb-0">System Health</h5>
+                    </div>
+                    <ul class="list-group list-group-flush action-list">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <a href="/hospitals" class="text-decoration-none fw-semibold">
+                                    Active Hospitals
+                                </a>
+                                <small class="text-muted-custom d-block">Empanelled hospital network</small>
+                            </span>
+                            <span class="badge-count bc-info">
+                                @(metrics?.TotalHospitals ?? 0)
+                            </span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <a href="/purchase-policy" class="text-decoration-none fw-semibold">
+                                    Active Policies
+                                </a>
+                                <small class="text-muted-custom d-block">Policies currently providing coverage</small>
+                            </span>
+                            <span class="badge-count bc-info">
+                                @(metrics?.ActivePolicies ?? 0)
+                            </span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <a href="/insurees" class="text-decoration-none fw-semibold">
+                                    Registered Insurees
+                                </a>
+                                <small class="text-muted-custom d-block">Total customers enrolled in the system</small>
+                            </span>
+                            <span class="badge-count bc-info">
+                                @(metrics?.TotalInsurees ?? 0)
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    }
+
+</div>
+
+<!-- ──────────────────────────────────────────────────────────────────── -->
+<!-- Scoped styles                                                         -->
+<!-- ──────────────────────────────────────────────────────────────────── -->
+<style>
+    /* Section header rule */
+    .section-rule {
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-color, #6c63ff) 0%, transparent 100%);
+        border-radius: 1px;
+        opacity: 0.35;
+    }
+    .section-divider-icon {
+        font-size: 1.25rem;
+    }
+
+    /* Lifecycle flow strip */
+    .lifecycle-flow {
+        align-items: center;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+    }
+    .lf-node {
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 999px;
+        padding: 0.2rem 0.8rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted-custom, #9ca3af);
+        white-space: nowrap;
+    }
+    .lf-node.lf-success { color: #4ade80; border-color: #4ade80; }
+    .lf-arrow { color: rgba(255,255,255,0.3); font-weight: bold; }
+
+    /* Lifecycle status cards */
+    .lifecycle-card {
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.04);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .lifecycle-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.25) !important; }
+    .lc-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted-custom, #9ca3af);
+        margin-bottom: 0.4rem;
+    }
+
+    /* Status accent borders */
+    .lc-draft     { border-left: 3px solid #6b7280; }
+    .lc-submitted { border-left: 3px solid #f59e0b; }
+    .lc-review    { border-left: 3px solid #3b82f6; }
+    .lc-query     { border-left: 3px solid #a855f7; }
+    .lc-approved  { border-left: 3px solid #22c55e; }
+    .lc-partial   { border-left: 3px solid #6366f1; }
+    .lc-rejected  { border-left: 3px solid #ef4444; }
+    .lc-settled   { border-left: 3px solid #10b981; }
+
+    /* Operations Center cards */
+    .ops-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        cursor: pointer;
+    }
+    .ops-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 32px rgba(0,0,0,0.3) !important;
+    }
+    .ops-link-badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--primary-color, #6c63ff);
+        letter-spacing: 0.04em;
+    }
+
+    /* Action list items */
+    .action-list .list-group-item {
+        background: transparent;
+        border-color: rgba(255,255,255,0.07);
+        padding: 0.9rem 0;
+    }
+
+    /* Badge counts */
+    .badge-count {
+        min-width: 2.4rem;
+        height: 2.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+    .bc-ok      { background: rgba(34,197,94,0.15);  color: #4ade80; }
+    .bc-warning { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .bc-danger  { background: rgba(239,68,68,0.18);  color: #f87171; }
+    .bc-info    { background: rgba(99,102,241,0.18); color: #818cf8; }
+</style>
+
+@code {
+    private DashboardMetricsDTO? metrics;
+    private bool isLoading = true;
+    private System.Security.Claims.ClaimsPrincipal? user;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        user = authState.User;
+
+        if (!user.Identity?.IsAuthenticated ?? true)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        // Check if user is an admin or finance
+        if (!user.IsInRole("InsuranceAdmin") && !user.IsInRole("Finance"))
+        {
+            GoToMyDashboard();
+            return;
+        }
+
+        try
+        {
+            metrics = await ReportService.GetDashboardMetricsAsync();
+        }
+        catch
+        {
+            // Dashboard degrades gracefully — all values default to 0 via null-coalescing
+            metrics = null;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void GoToMyDashboard()
+    {
+        if (user == null) return;
+
+        if (user.IsInRole("Insuree"))
+        {
+            Navigation.NavigateTo("/insuree/dashboard");
+        }
+        else if (user.IsInRole("HospitalAdmin") || user.IsInRole("Hospital"))
+        {
+            Navigation.NavigateTo("/hospital/dashboard");
+        }
+        else if (user.IsInRole("ReviewerAdmin"))
+        {
+            Navigation.NavigateTo("/review-dashboard");
+        }
+        else
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+}

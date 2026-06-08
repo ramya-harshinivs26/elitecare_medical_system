@@ -1,0 +1,21 @@
+@using System.Globalization
+@inject NavigationManager NavigationManager
+
+<div class="culture-switcher me-3">
+    <select class="form-select form-select-sm" @onchange="OnCultureChanged" value="@CultureInfo.CurrentCulture.Name">
+        <option value="en-US">English</option>
+        <option value="es-ES">Español</option>
+    </select>
+</div>
+
+@code {
+    private void OnCultureChanged(ChangeEventArgs e)
+    {
+        var culture = e.Value?.ToString();
+        var uri = new Uri(NavigationManager.Uri)
+            .GetComponents(UriComponents.PathAndQuery, UriFormat.Unescaped);
+        
+        var query = $"?culture={Uri.EscapeDataString(culture)}&redirectUri={Uri.EscapeDataString(uri)}";
+        NavigationManager.NavigateTo("/Culture/Set" + query, forceLoad: true);
+    }
+}

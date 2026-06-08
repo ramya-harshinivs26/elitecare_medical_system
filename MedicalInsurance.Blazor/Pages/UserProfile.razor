@@ -1,0 +1,639 @@
+@page "/insurees"
+@using Microsoft.AspNetCore.Components.Authorization
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Domain.Enums
+@using MedicalInsurance.Blazor.Services
+@using MedicalInsurance.Blazor.Auth
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject LocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthStateProvider
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Insuree")]
+
+<PageTitle>My Profile - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0" id="page-title">My Profile</h1>
+            <p class="text-muted-custom">Manage your personal information and view active policies.</p>
+        </div>
+        <div class="glass-pill px-3 py-2">
+            <span class="pulse-indicator"></span>
+            <span class="text-small">System Connected</span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <div class="alert @(alertIsSuccess ? "alert-success-custom" : "alert-danger-custom") alert-dismissible fade show mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <span class="alert-icon mr-2">@(alertIsSuccess ? "✓" : "⚠")</span>
+                <div>@alertMessage</div>
+            </div>
+            <button type="button" class="btn-close-custom" @onclick="ClearAlert" aria-label="Close">✕</button>
+        </div>
+    }
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading profile data...</p>
+        </div>
+    }
+    else if (createModel != null && string.IsNullOrEmpty(insureeNumber))
+    {
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-8">
+                <div class="custom-card shadow-lg h-100">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h4 class="mb-0 fw-bold">Create Your Insuree Profile</h4>
+                        <p class="text-muted-custom mb-0">Please complete your profile to apply for policies and submit claims.</p>
+                    </div>
+                    <div class="card-body p-4">
+                        <EditForm Model="@createModel" OnValidSubmit="HandleCreateProfile" class="needs-validation">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary class="text-danger mb-3" />
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">First Name</label>
+                                    <InputText @bind-Value="createModel.FirstName" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Last Name</label>
+                                    <InputText @bind-Value="createModel.LastName" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Email</label>
+                                    <InputText @bind-Value="createModel.Email" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Phone Number</label>
+                                    <InputText @bind-Value="createModel.PhoneNumber" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">Gender</label>
+                                    <InputSelect @bind-Value="createModel.Gender" class="form-select-custom">
+                                        @foreach (var gender in Enum.GetValues<Gender>())
+                                        {
+                                            <option value="@gender">@gender</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">Blood Group</label>
+                                    <InputSelect @bind-Value="createModel.BloodGroup" class="form-select-custom">
+                                        @foreach (var bg in Enum.GetValues<BloodType>())
+                                        {
+                                            <option value="@bg">@bg</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">Date of Birth</label>
+                                    <InputDate @bind-Value="createModel.DateOfBirth" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="form-section-header mb-3">Address Information</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-12">
+                                    <label class="form-label-custom required">Address Line 1</label>
+                                    <InputText @bind-Value="createModel.AddressLine1" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">City</label>
+                                    <InputText @bind-Value="createModel.City" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">State</label>
+                                    <InputText @bind-Value="createModel.State" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">Postal Code</label>
+                                    <InputText @bind-Value="createModel.PostalCode" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">Country</label>
+                                    <InputText @bind-Value="createModel.Country" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="form-section-header mb-3">Identity Proof</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Identity Proof Type</label>
+                                    <InputSelect @bind-Value="createModel.IdentityProofType" class="form-select-custom">
+                                        @foreach (var type in Enum.GetValues<IdentityProofType>())
+                                        {
+                                            <option value="@type">@type</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Identity Proof Number</label>
+                                    <InputText @bind-Value="createModel.IdentityProofNumber" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="form-section-header mb-3">Emergency Contact</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Emergency Contact Name</label>
+                                    <InputText @bind-Value="createModel.EmergencyContactName" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Emergency Contact Phone</label>
+                                    <InputText @bind-Value="createModel.EmergencyContactPhone" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Relationship</label>
+                                    <InputSelect @bind-Value="createModel.EmergencyContactRelationship" class="form-select-custom">
+                                        @foreach (var rel in Enum.GetValues<RelationshipType>())
+                                        {
+                                            <option value="@rel">@rel</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-4">
+                                <button type="submit" class="btn-custom btn-primary-custom" disabled="@isSubmitting">
+                                    @if (isSubmitting)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Creating Profile...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-person-plus-fill me-2"></i> <span>Create Profile</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (insureeProfile != null)
+    {
+        <div class="row g-4">
+            <!-- Profile Details View -->
+            <div class="col-lg-8">
+                <div class="custom-card shadow-lg mb-4">
+                    <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0 fw-bold text-gradient">Profile Details</h4>
+                        <a href="/insurees/edit" class="btn-custom btn-primary-custom text-decoration-none">
+                            <i class="bi bi-pencil-square me-2"></i> Edit Profile
+                        </a>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="form-section-header mb-3">
+                            <span class="section-badge">1</span> Personal Details
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">First Name</div>
+                                <div class="info-val">@insureeProfile.FirstName</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Last Name</div>
+                                <div class="info-val">@insureeProfile.LastName</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Email Address</div>
+                                <div class="info-val text-break">@insureeProfile.Email</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Phone Number</div>
+                                <div class="info-val">@insureeProfile.PhoneNumber</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Gender</div>
+                                <div class="info-val">@insureeProfile.Gender</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Blood Group</div>
+                                <div class="info-val">@insureeProfile.BloodGroup</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Date of Birth</div>
+                                <div class="info-val">@insureeProfile.DateOfBirth.ToString("dd-MM-yyyy")</div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-header mb-3">
+                            <span class="section-badge">2</span> Address Information
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-12">
+                                <div class="info-label">Address Line 1</div>
+                                <div class="info-val">@insureeProfile.AddressLine1</div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(insureeProfile.AddressLine2))
+                            {
+                                <div class="col-md-12">
+                                    <div class="info-label">Address Line 2</div>
+                                    <div class="info-val">@insureeProfile.AddressLine2</div>
+                                </div>
+                            }
+                            <div class="col-md-6 col-lg-3">
+                                <div class="info-label">City</div>
+                                <div class="info-val">@insureeProfile.City</div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="info-label">State</div>
+                                <div class="info-val">@insureeProfile.State</div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="info-label">Postal Code</div>
+                                <div class="info-val">@insureeProfile.PostalCode</div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="info-label">Country</div>
+                                <div class="info-val">@insureeProfile.Country</div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-header mb-3">
+                            <span class="section-badge">3</span> Identity Proof
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="info-label">Identity Proof Type</div>
+                                <div class="info-val">@insureeProfile.IdentityProofType</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-label">Identity Proof Number</div>
+                                <div class="info-val">@insureeProfile.IdentityProofNumber</div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-header mb-3">
+                            <span class="section-badge">4</span> Emergency Contact
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Emergency Contact Name</div>
+                                <div class="info-val">@insureeProfile.EmergencyContactName</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Emergency Contact Phone</div>
+                                <div class="info-val">@insureeProfile.EmergencyContactPhone</div>
+                            </div>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="info-label">Relationship</div>
+                                <div class="info-val">@insureeProfile.EmergencyContactRelationship</div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(insureeProfile.AlternatePhoneNumber))
+                            {
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="info-label">Alternate Contact Number</div>
+                                    <div class="info-val">@insureeProfile.AlternatePhoneNumber</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medical History Card -->
+                <div class="custom-card shadow-lg">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="mb-0 fw-bold text-gradient">Medical History</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        @if (medicalHistories.Any())
+                        {
+                            <div class="row g-3">
+                                @foreach (var record in medicalHistories)
+                                {
+                                    <div class="col-md-6">
+                                        <div class="p-3 glass-panel border border-light rounded-custom h-100 hover-shadow">
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <h6 class="fw-bold text-primary-custom mb-0">@record.DiseaseName</h6>
+                                                <span class="badge bg-info-custom text-small">@record.DiagnosisType</span>
+                                            </div>
+                                            <div class="row g-2 text-small mb-2">
+                                                <div class="col-6">
+                                                    <span class="text-muted">Date:</span> <span>@record.DiagnosedDate.ToString("yyyy-MM-dd")</span>
+                                                </div>
+                                                <div class="col-6 text-right">
+                                                    <span class="badge @(record.IsChronicDisease ? "bg-danger-custom" : "bg-success-custom")">@(record.IsChronicDisease ? "Chronic" : "Acute")</span>
+                                                </div>
+                                                <div class="col-6">
+                                                    <span class="text-muted">Medication:</span> <span>@(record.IsUnderMedication ? "Yes" : "No")</span>
+                                                </div>
+                                                <div class="col-6 text-right">
+                                                    <span class="text-muted">Surgery:</span> <span>@(record.IsSurgeryPerformed ? "Yes" : "No")</span>
+                                                </div>
+                                            </div>
+                                            @if (record.IsUnderMedication && !string.IsNullOrEmpty(record.MedicationDetails))
+                                            {
+                                                <div class="text-small border-top pt-2 mt-2">
+                                                    <span class="text-muted fw-bold d-block">Medication Details:</span>
+                                                    <span class="text-dark">@record.MedicationDetails</span>
+                                                </div>
+                                            }
+                                            @if (record.IsSurgeryPerformed && (!string.IsNullOrEmpty(record.SurgeryDetails) || record.SurgeryDate.HasValue))
+                                            {
+                                                <div class="text-small border-top pt-2 mt-2">
+                                                    <span class="text-muted fw-bold d-block">Surgery Details:</span>
+                                                    @if (record.SurgeryDate.HasValue)
+                                                    {
+                                                        <small class="text-muted d-block">Date: @record.SurgeryDate.Value.ToString("yyyy-MM-dd")</small>
+                                                    }
+                                                    <span class="text-dark">@record.SurgeryDetails</span>
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(record.Allergies))
+                                            {
+                                                <div class="text-small border-top pt-2 mt-2">
+                                                    <span class="text-muted fw-bold d-block">Allergies:</span>
+                                                    <span class="text-dark">@record.Allergies</span>
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(record.FamilyMedicalHistory))
+                                            {
+                                                <div class="text-small border-top pt-2 mt-2">
+                                                    <span class="text-muted fw-bold d-block">Family Medical History:</span>
+                                                    <span class="text-dark">@record.FamilyMedicalHistory</span>
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(record.DoctorRemarks))
+                                            {
+                                                <div class="text-small border-top pt-2 mt-2">
+                                                    <span class="text-muted fw-bold d-block">Doctor's Remarks:</span>
+                                                    <span class="text-dark">@record.DoctorRemarks</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-4 text-muted border border-dashed rounded-custom">
+                                <i class="bi bi-heart-pulse fs-1 mb-2 d-block"></i>
+                                <p class="mb-0">No medical history records logged.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Summary & Policies -->
+            <div class="col-lg-4">
+                <div class="custom-card shadow-lg mb-4">
+                    <div class="card-body p-4 text-center">
+                        <div class="avatar-circle bg-primary-subtle text-primary mb-3 mx-auto">
+                            <i class="bi bi-person-fill fs-1"></i>
+                        </div>
+                        <h4 class="fw-bold mb-1">@insureeProfile.FirstName @insureeProfile.LastName</h4>
+                        <p class="text-muted mb-3">@insureeProfile.InsureeNumber</p>
+                        <div class="d-flex justify-content-center gap-2 mb-3">
+                            <span class="badge bg-success-custom"><i class="bi bi-check-circle me-1"></i> Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="custom-card shadow-lg">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="mb-0 fw-bold">My Policies</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (policies.Any())
+                        {
+                            <div class="list-group list-group-flush">
+                                @foreach (var policy in policies)
+                                {
+                                    <div class="list-group-item p-4">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <h6 class="fw-bold mb-1">@policy.PolicyNumber</h6>
+                                                <small class="text-muted">Start: @policy.PolicyStartDate.ToString("MMM dd, yyyy")</small>
+                                            </div>
+                                            @if (policy.PolicyStatus == "Active")
+                                            {
+                                                <span class="badge bg-success-custom">Active</span>
+                                            }
+                                            else if (policy.PolicyStatus == "PendingApproval")
+                                            {
+                                                <span class="badge bg-warning-custom text-dark">Pending Approval</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary-custom">@policy.PolicyStatus</span>
+                                            }
+                                        </div>
+                                        <div class="mt-3">
+                                            <div class="d-flex justify-content-between text-small mb-1">
+                                                <span class="text-muted">Coverage</span>
+                                                <span class="fw-bold">₹@policy.CoverageAmount.ToString("N0")</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-4 text-center text-muted">
+                                <i class="bi bi-shield-x fs-1 mb-2 d-block"></i>
+                                <p class="mb-0">No policies found.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private string alertMessage = string.Empty;
+    private bool alertIsSuccess = true;
+    private string insureeNumber = string.Empty;
+
+    private InsureeResponseDTO? insureeProfile;
+    private CreateInsureeDTO? createModel;
+    private List<CustomerPolicyResponseDTO> policies = new();
+    private List<MedicalHistoryResponseDTO> medicalHistories = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            var insureeClaim = user.FindFirst("InsureeNumber");
+            if (insureeClaim != null && !string.IsNullOrEmpty(insureeClaim.Value))
+            {
+                insureeNumber = insureeClaim.Value;
+                await LoadProfile();
+            }
+            else
+            {
+                // Prepare create profile form
+                createModel = new CreateInsureeDTO
+                {
+                    FirstName = user.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? "",
+                    LastName = user.FindFirst(System.Security.Claims.ClaimTypes.Surname)?.Value ?? "",
+                    Email = user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? user.Identity.Name ?? "",
+                    DateOfBirth = DateTime.UtcNow.AddYears(-25)
+                };
+                
+                alertIsSuccess = false;
+                alertMessage = "No insuree profile is linked to this account. Please create one below.";
+                isLoading = false;
+            }
+        }
+    }
+
+    private async Task LoadProfile()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetAsync($"api/Insuree/{insureeNumber}");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<InsureeResponseDTO>>();
+                if (apiResult != null && apiResult.Success && apiResult.Data != null)
+                {
+                    insureeProfile = apiResult.Data;
+                    
+                    // Load medical history
+                    var historyResponse = await Http.GetAsync($"api/MedicalHistory/{insureeNumber}");
+                    if (historyResponse.IsSuccessStatusCode)
+                    {
+                        var histApiResult = await historyResponse.Content.ReadFromJsonAsync<ApiResponse<List<MedicalHistoryResponseDTO>>>();
+                        if (histApiResult != null && histApiResult.Success && histApiResult.Data != null)
+                        {
+                            medicalHistories = histApiResult.Data;
+                        }
+                    }
+
+                    // Load active policies
+                    var policyResponse = await Http.GetAsync($"api/CustomerPolicy/Insuree/{insureeNumber}");
+                    if (policyResponse.IsSuccessStatusCode)
+                    {
+                        var polApiResult = await policyResponse.Content.ReadFromJsonAsync<ApiResponse<List<CustomerPolicyResponseDTO>>>();
+                        if (polApiResult != null && polApiResult.Success && polApiResult.Data != null)
+                        {
+                            policies = polApiResult.Data;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                alertIsSuccess = false;
+                alertMessage = "Failed to load profile details.";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Communication error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+
+    private async Task HandleCreateProfile()
+    {
+        if (createModel == null) return;
+        isSubmitting = true;
+        alertMessage = string.Empty;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/Insuree/link-profile", createModel);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<InsureeResponseDTO>>();
+                if (apiResult != null && apiResult.Success && apiResult.Data != null)
+                {
+                    // Call the new refresh token endpoint to get an updated token with the new InsureeNumber claim
+                    var refreshResponse = await Http.PostAsync("api/auth/refresh-token", null);
+                    if (refreshResponse.IsSuccessStatusCode)
+                    {
+                        var refreshResult = await refreshResponse.Content.ReadFromJsonAsync<AuthResponseDTO>();
+                        if (refreshResult != null && refreshResult.Success)
+                        {
+                            // Save the new token and notify Blazor's AuthStateProvider
+                            await LocalStorage.SetItemAsync("authToken", refreshResult.Token);
+                            ((JwtAuthStateProvider)AuthStateProvider).NotifyUserAuthentication(refreshResult.Token);
+
+                            // Set state and reload details
+                            insureeNumber = apiResult.Data.InsureeNumber;
+                            createModel = null;
+                            
+                            alertIsSuccess = true;
+                            alertMessage = "Profile created successfully!";
+                            
+                            await LoadProfile();
+                            return;
+                        }
+                    }
+
+                    // Fallback alert
+                    alertIsSuccess = true;
+                    alertMessage = "Profile created successfully! Please log out and log in again to apply your new profile credentials.";
+                    createModel = null;
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Profile creation failed.";
+                }
+            }
+            else
+            {
+                var errorString = await response.Content.ReadAsStringAsync();
+                alertIsSuccess = false;
+                
+                try
+                {
+                    var errorResult = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<object>>(errorString, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    if (errorResult != null && !string.IsNullOrEmpty(errorResult.Message))
+                    {
+                        alertMessage = errorResult.Message;
+                    }
+                    else
+                    {
+                        alertMessage = $"Failed to create profile. Server responded with: {response.StatusCode}";
+                    }
+                }
+                catch
+                {
+                    // Fallback if the error is not valid JSON
+                    alertMessage = $"Failed to create profile. Error: {errorString}";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Communication error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void ClearAlert() => alertMessage = string.Empty;
+}

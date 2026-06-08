@@ -1,0 +1,502 @@
+@page "/purchase-policy"
+@using Microsoft.AspNetCore.Components.Authorization
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject MedicalInsurance.Blazor.Services.ToastService ToastService
+
+<PageTitle>Policy Purchase - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">Purchase Customer Policy</h1>
+            <p class="text-muted-custom">Enroll an insuree in a master policy plan based on verified medical history and premium options.</p>
+        </div>
+        <div class="glass-pill px-3 py-2">
+            <span class="pulse-indicator"></span>
+            <span class="text-small">System Connected</span>
+        </div>
+    </div>
+
+
+
+    <div class="row g-4">
+        <!-- Left Side: Insuree Verification & Purchase Form -->
+        <div class="col-lg-7">
+            <!-- Card 1: Insuree Verification -->
+            <div class="custom-card shadow-lg p-4 mb-4">
+                <h5 class="fw-bold mb-3"><span class="step-badge">1</span> Verify Insuree & Medical History</h5>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                        <label class="form-label-custom">Insuree Number</label>
+                        <input type="text" @bind="insureeNumber" class="form-control-custom" placeholder="e.g. INS-2026-000001" disabled="@isInsureeVerified" />
+                    </div>
+                    <div class="col-md-4">
+                        @if (!isInsureeVerified)
+                        {
+                            <button type="button" class="btn-custom btn-primary-custom w-100 py-2" @onclick="VerifyInsuree" disabled="@isVerifying">
+                                @if (isVerifying)
+                                {
+                                    <span class="spinner-border spinner-border-sm mr-2"></span>
+                                    <span>Verifying...</span>
+                                }
+                                else
+                                {
+                                    <span>Verify Insuree</span>
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn-custom btn-secondary-custom w-100 py-2" @onclick="ResetVerification">
+                                Reset Verification
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                @if (isInsureeVerified && verifiedInsuree != null)
+                {
+                    <div class="mt-3 p-3 glass-panel border-success-light rounded-custom fade-in">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold text-success m-0">✓ Insuree Verified</h6>
+                                <p class="text-small m-0">Name: @verifiedInsuree.FirstName @verifiedInsuree.LastName | Gender: @verifiedInsuree.Gender</p>
+                            </div>
+                            <span class="badge bg-success-custom">Active Profile</span>
+                        </div>
+
+                        <!-- Medical History Status -->
+                        <div class="mt-3 pt-3 border-top">
+                            <h6 class="fw-bold text-small m-0">Medical History Verification:</h6>
+                            @if (medicalHistories != null && medicalHistories.Any())
+                            {
+                                <span class="badge bg-danger-custom mt-2">@medicalHistories.Count Pre-existing Condition(s) Logged</span>
+                                <ul class="text-small mt-2 pl-3 text-danger">
+                                    @foreach (var history in medicalHistories)
+                                    {
+                                        <li>@history.DiseaseName (Chronic: @(history.IsChronicDisease ? "Yes" : "No"))</li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-custom mt-2">✓ Clean Medical Record (No Pre-existing Conditions)</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Card 2: Master Plan Selection -->
+            <div class="custom-card shadow-lg p-4 mb-4 @(isInsureeVerified ? "" : "disabled-opacity")">
+                <h5 class="fw-bold mb-3"><span class="step-badge">2</span> Select Policy Plan</h5>
+                
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label-custom">Policy Category</label>
+                        <select @onchange="OnCategoryChange" class="form-select-custom" disabled="@(!isInsureeVerified)">
+                            <option value="">Select Category</option>
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.PolicyCategoryId" selected="@(cat.PolicyCategoryId == selectedCategoryId)">@cat.CategoryName</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label-custom">Policy SubCategory</label>
+                        <select @onchange="OnSubCategoryChange" class="form-select-custom" disabled="@(string.IsNullOrEmpty(selectedCategoryId) || !isInsureeVerified || !filteredSubCategories.Any())">
+                            <option value="">@(string.IsNullOrEmpty(selectedCategoryId) ? "Select SubCategory" : (!filteredSubCategories.Any() ? "No SubCategories Available" : "Select SubCategory"))</option>
+                            @foreach (var sub in filteredSubCategories)
+                            {
+                                <option value="@sub.PolicySubCategoryId" selected="@(sub.PolicySubCategoryId == selectedSubCategoryId)">@sub.SubCategoryName</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label-custom">Policy Plan</label>
+                        <select @onchange="OnPlanChange" class="form-select-custom" disabled="@(string.IsNullOrEmpty(selectedSubCategoryId) || !isInsureeVerified || !filteredPlans.Any())">
+                            <option value="">@(string.IsNullOrEmpty(selectedSubCategoryId) ? "Select Plan" : (!filteredPlans.Any() ? "No Plans Available" : "Select Plan"))</option>
+                            @foreach (var plan in filteredPlans)
+                            {
+                                <option value="@plan.PolicyPlanId" selected="@(plan.PolicyPlanId == selectedPlan?.PolicyPlanId)">@plan.PlanName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Policy Execution / Purchase -->
+            <div class="custom-card shadow-lg p-4 mb-4 @(selectedPlan != null ? "" : "disabled-opacity")">
+                <h5 class="fw-bold mb-3"><span class="step-badge">3</span> Enroll Policy & Payment</h5>
+                <EditForm Model="@purchaseModel" OnValidSubmit="HandlePurchase">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger mb-3" />
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label-custom required">Policy Start Date</label>
+                            <InputDate @bind-Value="purchaseModel.PolicyStartDate" class="form-control-custom" disabled="@(selectedPlan == null)" />
+                        </div>
+
+                        <div class="col-md-6 pb-2">
+                            <div class="form-check form-switch-custom">
+                                <InputCheckbox @bind-Value="purchaseModel.IsPremiumPaid" class="form-check-input" id="chk-premium" disabled="@(selectedPlan == null)" />
+                                <label class="form-check-label ms-2 fw-bold" for="chk-premium">Confirm Premium Paid?</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-4 pt-3 border-top text-right">
+                            <button type="submit" class="btn-custom btn-primary-custom py-2 px-4 shadow" disabled="@(selectedPlan == null || isSubmitting)">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm mr-2"></span>
+                                    <span>Purchasing Policy...</span>
+                                }
+                                else
+                                {
+                                    <span>🛡 Purchase Policy</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+
+        <!-- Right Side: Plan Premium Breakdown -->
+        <div class="col-lg-5">
+            <div class="custom-card shadow-lg p-4 sticky-top-custom h-100">
+                <h4 class="fw-bold mb-3">🛡 Selected Plan Summary</h4>
+                
+                @if (selectedPlan != null)
+                {
+                    <div class="plan-details-panel border rounded-custom p-3 glass-panel fade-in">
+                        <div class="mb-4">
+                            <h3 class="fw-bold m-0 text-primary-custom text-center">@selectedPlan.PlanName Plan</h3>
+                            <p class="text-muted text-center m-0">@selectedPlan.Description</p>
+                        </div>
+
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Premium Amount:</span>
+                            <span class="fw-bold text-gradient-indigo fs-5">₹@selectedPlan.PremiumAmount.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Coverage Amount:</span>
+                            <span class="fw-bold text-success fs-5">₹@selectedPlan.CoverageAmount.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Waiting Period:</span>
+                            <span class="fw-bold">@selectedPlan.WaitingPeriodMonths Months</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Room Rent Limit:</span>
+                            <span class="fw-bold">@(selectedPlan.RoomRentLimitPerDay > 50000 ? "No Limit" : $"₹{selectedPlan.RoomRentLimitPerDay:N2} / Day")</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Cashless Support:</span>
+                            <span class="badge @(selectedPlan.IsCashlessAvailable ? "bg-success-custom" : "bg-warning-custom")">
+                                @(selectedPlan.IsCashlessAvailable ? "Available" : "Not Available")
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between py-2">
+                            <span class="text-muted">Policy Duration:</span>
+                            <span class="fw-bold">1 Year (365 Days)</span>
+                        </div>
+
+                        <!-- Medical History Exclusions/Warning Checks -->
+                        @if (medicalHistories != null && medicalHistories.Any())
+                        {
+                            <div class="alert alert-warning-custom mt-4 mb-0 text-small">
+                                <h6 class="fw-bold mb-1">⚠️ Medical History Adjustment Required</h6>
+                                <p class="m-0 text-small">Pre-existing diseases will require a waiting period extension of an additional 12 months for this plan.</p>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted border border-dashed rounded-custom h-100 d-flex flex-column justify-content-center align-items-center">
+                        <span class="display-3">🛡</span>
+                        <h5 class="mt-3">No Plan Selected</h5>
+                        <p class="text-small px-3">Select a policy category, sub-category, and plan on the left to review coverage amounts and premium calculations.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string insureeNumber = string.Empty;
+    private string preselectedPlanId = string.Empty;
+    private bool isVerifying = false;
+    private bool isInsureeVerified = false;
+    private bool isSubmitting = false;
+
+    private InsureeResponseDTO? verifiedInsuree = null;
+    private List<MedicalHistoryResponseDTO> medicalHistories = new();
+
+    // Master lists
+    private List<PolicyCategoryEntity> categories = new();
+    private List<PolicySubCategoryEntity> subCategories = new();
+    private List<PolicyPlanEntity> plans = new();
+
+    // Dropdown filters
+    private string selectedCategoryId = string.Empty;
+    private string selectedSubCategoryId = string.Empty;
+    private PolicyPlanEntity? selectedPlan = null;
+
+    private List<PolicySubCategoryEntity> filteredSubCategories = new();
+    private List<PolicyPlanEntity> filteredPlans = new();
+
+    private CreateCustomerPolicyDTO purchaseModel = new()
+    {
+        PolicyStartDate = DateTime.Today,
+        IsPremiumPaid = true
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Parse query string for insuree number if redirected
+        var uri = new Uri(Navigation.Uri);
+        var query = uri.Query;
+        if (!string.IsNullOrEmpty(query))
+        {
+            var queryParams = query.TrimStart('?').Split('&');
+            foreach (var param in queryParams)
+            {
+                var parts = param.Split('=');
+                if (parts.Length == 2)
+                {
+                    if (parts[0].Equals("insuree", StringComparison.OrdinalIgnoreCase))
+                    {
+                        insureeNumber = Uri.UnescapeDataString(parts[1]);
+                    }
+                    else if (parts[0].Equals("planId", StringComparison.OrdinalIgnoreCase))
+                    {
+                        preselectedPlanId = Uri.UnescapeDataString(parts[1]);
+                    }
+                }
+            }
+        }
+
+        // Check if logged in user is an insuree
+        if (string.IsNullOrEmpty(insureeNumber))
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+            if (user.Identity != null && user.Identity.IsAuthenticated)
+            {
+                var insureeClaim = user.FindFirst("InsureeNumber");
+                if (insureeClaim != null && !string.IsNullOrEmpty(insureeClaim.Value))
+                {
+                    insureeNumber = insureeClaim.Value;
+                }
+            }
+        }
+
+        // Load all Master data in parallel
+        await LoadMasterData();
+
+        if (!string.IsNullOrWhiteSpace(insureeNumber))
+        {
+            await VerifyInsuree();
+        }
+    }
+
+
+
+    private async Task LoadMasterData()
+    {
+        try
+        {
+            categories = await Http.GetFromJsonAsync<List<PolicyCategoryEntity>>("api/PolicyCategory") ?? new();
+            subCategories = await Http.GetFromJsonAsync<List<PolicySubCategoryEntity>>("api/PolicySubCategory") ?? new();
+            plans = await Http.GetFromJsonAsync<List<PolicyPlanEntity>>("api/PolicyPlan") ?? new();
+
+            if (!string.IsNullOrEmpty(preselectedPlanId))
+            {
+                var targetPlan = plans.FirstOrDefault(p => p.PolicyPlanId == preselectedPlanId);
+                if (targetPlan != null)
+                {
+                    var targetSubCat = subCategories.FirstOrDefault(s => s.PolicySubCategoryId == targetPlan.PolicySubCategoryId);
+                    if (targetSubCat != null)
+                    {
+                        selectedCategoryId = targetSubCat.PolicyCategoryId;
+                        filteredSubCategories = subCategories.Where(x => x.PolicyCategoryId == selectedCategoryId).ToList();
+                        
+                        selectedSubCategoryId = targetSubCat.PolicySubCategoryId;
+                        filteredPlans = plans.Where(x => x.PolicySubCategoryId == selectedSubCategoryId).ToList();
+                        
+                        selectedPlan = targetPlan;
+                        purchaseModel.PolicyPlanId = selectedPlan.PolicyPlanId;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error loading policy master data: {ex.Message}");
+        }
+    }
+
+    private async Task VerifyInsuree()
+    {
+        if (string.IsNullOrWhiteSpace(insureeNumber))
+        {
+            ToastService.ShowError("Please enter an insuree number.");
+            return;
+        }
+
+        isVerifying = true;
+        verifiedInsuree = null;
+        medicalHistories.Clear();
+
+        try
+        {
+            var response = await Http.GetAsync($"api/Insuree/{insureeNumber.Trim()}");
+            if (response.IsSuccessStatusCode)
+            {
+                var insureeResult = await response.Content.ReadFromJsonAsync<ApiResponse<InsureeResponseDTO>>();
+                if (insureeResult != null && insureeResult.Success)
+                {
+                    verifiedInsuree = insureeResult.Data;
+                    
+                    // Fetch medical histories to check pre-existing conditions
+                    var historyResponse = await Http.GetAsync($"api/MedicalHistory/{insureeNumber.Trim()}");
+                    if (historyResponse.IsSuccessStatusCode)
+                    {
+                        var historyResult = await historyResponse.Content.ReadFromJsonAsync<ApiResponse<List<MedicalHistoryResponseDTO>>>();
+                        if (historyResult != null && historyResult.Success)
+                        {
+                            medicalHistories = historyResult.Data ?? new();
+                        }
+                    }
+
+                    isInsureeVerified = true;
+                    purchaseModel.InsureeNumber = verifiedInsuree!.InsureeNumber;
+                }
+                else
+                {
+                    ToastService.ShowError(insureeResult?.Message ?? "Insuree not found.");
+                }
+            }
+            else
+            {
+                ToastService.ShowError("Verification failed.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Verification communication error: {ex.Message}");
+        }
+        finally
+        {
+            isVerifying = false;
+        }
+    }
+
+    private void ResetVerification()
+    {
+        isInsureeVerified = false;
+        verifiedInsuree = null;
+        medicalHistories.Clear();
+        selectedCategoryId = string.Empty;
+        selectedSubCategoryId = string.Empty;
+        selectedPlan = null;
+        filteredSubCategories.Clear();
+        filteredPlans.Clear();
+    }
+
+    private void OnCategoryChange(ChangeEventArgs e)
+    {
+        selectedCategoryId = e.Value?.ToString() ?? string.Empty;
+        selectedSubCategoryId = string.Empty;
+        selectedPlan = null;
+        filteredPlans.Clear();
+
+        if (!string.IsNullOrEmpty(selectedCategoryId))
+        {
+            filteredSubCategories = subCategories.Where(x => x.PolicyCategoryId == selectedCategoryId).ToList();
+        }
+        else
+        {
+            filteredSubCategories.Clear();
+        }
+    }
+
+    private void OnSubCategoryChange(ChangeEventArgs e)
+    {
+        selectedSubCategoryId = e.Value?.ToString() ?? string.Empty;
+        selectedPlan = null;
+
+        if (!string.IsNullOrEmpty(selectedSubCategoryId))
+        {
+            filteredPlans = plans.Where(x => x.PolicySubCategoryId == selectedSubCategoryId).ToList();
+        }
+        else
+        {
+            filteredPlans.Clear();
+        }
+    }
+
+    private void OnPlanChange(ChangeEventArgs e)
+    {
+        var planId = e.Value?.ToString() ?? string.Empty;
+        selectedPlan = plans.FirstOrDefault(x => x.PolicyPlanId == planId);
+        
+        if (selectedPlan != null)
+        {
+            purchaseModel.PolicyPlanId = selectedPlan.PolicyPlanId;
+        }
+    }
+
+    private async Task HandlePurchase()
+    {
+        if (selectedPlan == null || verifiedInsuree == null) return;
+
+        isSubmitting = true;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/CustomerPolicy", purchaseModel);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<CustomerPolicyResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    ToastService.ShowSuccess($"Policy purchased and activated successfully! Policy Number: {apiResult.Data?.PolicyNumber}.");
+                    
+                    // Navigate to the profile page to view the active policy
+                    Navigation.NavigateTo("/insurees");
+                }
+                else
+                {
+                    ToastService.ShowError(apiResult?.Message ?? "Policy purchase failed.");
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                var errorString = await response.Content.ReadAsStringAsync();
+                ToastService.ShowError("Validation Failed! Ensure the Policy Start Date is valid (cannot be in the past) and all details are correct.");
+            }
+            else
+            {
+                ToastService.ShowError($"Purchase failed with error: {response.StatusCode}");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"An error occurred during submission: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

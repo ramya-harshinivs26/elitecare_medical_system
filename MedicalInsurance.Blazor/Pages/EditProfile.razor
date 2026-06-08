@@ -1,0 +1,313 @@
+@page "/insurees/edit"
+@using Microsoft.AspNetCore.Components.Authorization
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Domain.Enums
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Insuree")]
+
+<PageTitle>Edit Profile - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">Edit Profile</h1>
+            <p class="text-muted-custom">Update your personal information and contact details.</p>
+        </div>
+        <button class="btn-custom btn-secondary-custom" @onclick="GoBack">
+            <i class="bi bi-arrow-left me-2"></i> Back to Profile
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <div class="alert @(alertIsSuccess ? "alert-success-custom" : "alert-danger-custom") alert-dismissible fade show mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <span class="alert-icon mr-2">@(alertIsSuccess ? "✓" : "⚠")</span>
+                <div>@alertMessage</div>
+            </div>
+            <button type="button" class="btn-close-custom" @onclick="ClearAlert" aria-label="Close">✕</button>
+        </div>
+    }
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading your profile data...</p>
+        </div>
+    }
+    else if (updateModel != null)
+    {
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="custom-card shadow-lg">
+                    <div class="card-body p-5">
+                        <EditForm Model="@updateModel" OnValidSubmit="HandleUpdate" class="needs-validation">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary class="text-danger mb-4" />
+
+                            <div class="form-section-header mb-4">Personal Details</div>
+                            <div class="row g-4 mb-5">
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">First Name</label>
+                                    <InputText @bind-Value="updateModel.FirstName" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Last Name</label>
+                                    <InputText @bind-Value="updateModel.LastName" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Email</label>
+                                    <InputText @bind-Value="updateModel.Email" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom required">Phone Number</label>
+                                    <InputText @bind-Value="updateModel.PhoneNumber" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom">Gender</label>
+                                    <InputSelect @bind-Value="updateModel.Gender" class="form-select-custom">
+                                        @foreach (var gender in Enum.GetValues<Gender>())
+                                        {
+                                            <option value="@gender">@gender</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom">Blood Group</label>
+                                    <InputSelect @bind-Value="updateModel.BloodGroup" class="form-select-custom">
+                                        @foreach (var bg in Enum.GetValues<BloodType>())
+                                        {
+                                            <option value="@bg">@bg</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom required">Date of Birth</label>
+                                    <InputDate @bind-Value="updateModel.DateOfBirth" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="form-section-header mb-4">Address Information</div>
+                            <div class="row g-4 mb-5">
+                                <div class="col-md-12">
+                                    <label class="form-label-custom">Address Line 1</label>
+                                    <InputText @bind-Value="updateModel.AddressLine1" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom">City</label>
+                                    <InputText @bind-Value="updateModel.City" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom">State</label>
+                                    <InputText @bind-Value="updateModel.State" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom">Postal Code</label>
+                                    <InputText @bind-Value="updateModel.PostalCode" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label-custom">Country</label>
+                                    <InputText @bind-Value="updateModel.Country" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="form-section-header mb-4">Identity Proof</div>
+                            <div class="row g-4 mb-5">
+                                <div class="col-md-6">
+                                    <label class="form-label-custom">Identity Proof Type</label>
+                                    <InputSelect @bind-Value="updateModel.IdentityProofType" class="form-select-custom">
+                                        @foreach (var type in Enum.GetValues<IdentityProofType>())
+                                        {
+                                            <option value="@type">@type</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom">Identity Proof Number</label>
+                                    <InputText @bind-Value="updateModel.IdentityProofNumber" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="form-section-header mb-4">Emergency Contact</div>
+                            <div class="row g-4 mb-5">
+                                <div class="col-md-6">
+                                    <label class="form-label-custom">Emergency Contact Name</label>
+                                    <InputText @bind-Value="updateModel.EmergencyContactName" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom">Emergency Contact Phone</label>
+                                    <InputText @bind-Value="updateModel.EmergencyContactPhone" class="form-control-custom" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom">Relationship</label>
+                                    <InputSelect @bind-Value="updateModel.EmergencyContactRelationship" class="form-select-custom">
+                                        @foreach (var rel in Enum.GetValues<RelationshipType>())
+                                        {
+                                            <option value="@rel">@rel</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label-custom">Alternate Contact Number</label>
+                                    <InputText @bind-Value="updateModel.AlternatePhoneNumber" class="form-control-custom" />
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end border-top pt-4">
+                                <button type="button" class="btn-custom btn-secondary-custom me-3" @onclick="GoBack">Cancel</button>
+                                <button type="submit" class="btn-custom btn-primary-custom px-5" disabled="@isSubmitting">
+                                    @if (isSubmitting)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Saving...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-save me-2"></i> <span>Save Changes</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private string alertMessage = string.Empty;
+    private bool alertIsSuccess = true;
+    private string insureeNumber = string.Empty;
+
+    private UpdateInsureeDTO? updateModel;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            var insureeClaim = user.FindFirst("InsureeNumber");
+            if (insureeClaim != null && !string.IsNullOrEmpty(insureeClaim.Value))
+            {
+                insureeNumber = insureeClaim.Value;
+                await LoadProfile();
+            }
+            else
+            {
+                Navigation.NavigateTo("/insurees");
+            }
+        }
+    }
+
+    private async Task LoadProfile()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetAsync($"api/Insuree/{insureeNumber}");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<InsureeResponseDTO>>();
+                if (apiResult != null && apiResult.Success && apiResult.Data != null)
+                {
+                    var insureeProfile = apiResult.Data;
+                    updateModel = new UpdateInsureeDTO
+                    {
+                        InsureeNumber = insureeProfile.InsureeNumber,
+                        FirstName = insureeProfile.FirstName,
+                        LastName = insureeProfile.LastName,
+                        DateOfBirth = insureeProfile.DateOfBirth,
+                        Gender = insureeProfile.Gender,
+                        BloodGroup = insureeProfile.BloodGroup,
+                        MaritalStatus = insureeProfile.MaritalStatus,
+                        Email = insureeProfile.Email,
+                        PhoneNumber = insureeProfile.PhoneNumber,
+                        EmergencyContactName = insureeProfile.EmergencyContactName ?? string.Empty,
+                        EmergencyContactPhone = insureeProfile.EmergencyContactPhone ?? string.Empty,
+                        EmergencyContactRelationship = insureeProfile.EmergencyContactRelationship,
+                        AlternatePhoneNumber = insureeProfile.AlternatePhoneNumber ?? string.Empty,
+                        AddressLine1 = insureeProfile.AddressLine1 ?? string.Empty,
+                        AddressLine2 = insureeProfile.AddressLine2 ?? string.Empty,
+                        City = insureeProfile.City ?? string.Empty,
+                        State = insureeProfile.State ?? string.Empty,
+                        PostalCode = insureeProfile.PostalCode ?? string.Empty,
+                        Country = insureeProfile.Country ?? string.Empty,
+                        IdentityProofType = insureeProfile.IdentityProofType,
+                        IdentityProofNumber = insureeProfile.IdentityProofNumber ?? string.Empty
+                    };
+                }
+            }
+            else
+            {
+                alertIsSuccess = false;
+                alertMessage = "Failed to load profile details.";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Communication error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleUpdate()
+    {
+        if (updateModel == null) return;
+        isSubmitting = true;
+        alertMessage = string.Empty;
+
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"api/Insuree/{insureeNumber}", updateModel);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<InsureeResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    // Redirect back to profile page automatically after save
+                    Navigation.NavigateTo("/insurees");
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Update failed.";
+                }
+            }
+            else
+            {
+                var errorString = await response.Content.ReadAsStringAsync();
+                alertIsSuccess = false;
+                alertMessage = $"Failed to update profile. Error: {errorString}";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Communication error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void ClearAlert() => alertMessage = string.Empty;
+    
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/insurees");
+    }
+}

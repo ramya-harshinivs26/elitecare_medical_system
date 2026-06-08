@@ -1,0 +1,379 @@
+@page "/hospital/dashboard"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "HospitalAdmin,Hospital")]
+@using MedicalInsurance.Application.DTO
+@using MedicalInsuranceClaim.Domain.Enums
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject HttpClient Http
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<MedicalInsurance.Blazor.SharedResource> Loc
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>@Loc["HospitalDashboardTitle"]</h2>
+        <button class="btn btn-primary" @onclick="NavigateToCreateClaim">
+            <i class="bi bi-file-earmark-plus me-2"></i> @Loc["Nav.FileClaim"]
+        </button>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h1 class="display-4"><i class="bi bi-file-earmark-text"></i></h1>
+                    <h5 class="card-title">@Loc["Dashboard.TotalClaims"]</h5>
+                    <h3>@totalClaims</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h1 class="display-4"><i class="bi bi-hourglass-split"></i></h1>
+                    <h5 class="card-title">@Loc["Dashboard.Pending"]</h5>
+                    <h3>@pendingClaims</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h1 class="display-4"><i class="bi bi-check-circle"></i></h1>
+                    <h5 class="card-title">@Loc["Dashboard.Approved"]</h5>
+                    <h3>@approvedClaims</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h1 class="display-4"><i class="bi bi-x-circle"></i></h1>
+                    <h5 class="card-title">@Loc["Dashboard.Rejected"]</h5>
+                    <h3>@rejectedClaims</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Recent Claims</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (isLoading)
+            {
+                <div class="text-center p-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+            }
+            else if (claims == null || !claims.Any())
+            {
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-info-circle fs-2 mb-2 d-block"></i>
+                    <p>Welcome to the new EliteCare Hospital Portal!</p>
+                    <p>You have not submitted any claims yet. Click "File New Claim" to start.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Claim #</th>
+                                <th>Date</th>
+                                <th>Policy #</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var claim in claims)
+                            {
+                                <tr>
+                                    <td><span class="badge bg-dark">@claim.ClaimNumber</span></td>
+                                    <td>@(claim.ClaimDate.ToShortDateString())</td>
+                                    <td>@claim.PolicyNumber</td>
+                                    <td class="fw-bold">@claim.ClaimAmount.ToString("C")</td>
+                                    <td>
+                                        <span class="badge @GetStatusBadgeClass(claim.ClaimStatus)">@claim.ClaimStatus</span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => OpenQueryModal(claim.ClaimNumber)">
+                                            <i class="bi bi-chat-dots me-1"></i> Queries
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Query Modal -->
+@if (showQueryModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Queries for Claim: @selectedClaimNumber</h5>
+                    <button type="button" class="btn-close" @onclick="CloseQueryModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (isLoadingQueries)
+                    {
+                        <div class="text-center p-3">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    }
+                    else if (queries == null || !queries.Any())
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle me-2"></i> No queries raised for this claim.
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var q in queries)
+                        {
+                            <div class="card mb-3 border-warning">
+                                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                                    <strong><i class="bi bi-question-circle me-1"></i> Query ID: @q.ClaimQueryId</strong>
+                                    <small>@q.QueryRaisedDate.ToString("g")</small>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-1"><strong>Reviewer asks:</strong></p>
+                                    <p class="bg-light p-2 rounded border">@q.QueryText</p>
+                                    
+                                    @if (!string.IsNullOrEmpty(q.ResponseText))
+                                    {
+                                        <div class="mt-3">
+                                            <p class="mb-1 text-success"><strong><i class="bi bi-reply-fill"></i> Your Response (@q.ResponseDate?.ToString("g")):</strong></p>
+                                            <p class="bg-success text-white bg-opacity-75 p-2 rounded">@q.ResponseText</p>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mt-3">
+                                            <h6>Submit Response</h6>
+                                            <EditForm Model="respondDto" OnValidSubmit="() => SubmitResponse(q.ClaimQueryId)">
+                                                <DataAnnotationsValidator />
+                                                <div class="mb-2">
+                                                    <InputTextArea @bind-Value="respondDto.ResponseText" class="form-control" rows="3" placeholder="Type your response here..." required />
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label text-muted small">Upload Supporting Document (Optional)</label>
+                                                    <InputFile OnChange="HandleFileSelected" class="form-control form-control-sm" />
+                                                </div>
+                                                @if (!string.IsNullOrEmpty(uploadError))
+                                                {
+                                                    <div class="text-danger small mb-2">@uploadError</div>
+                                                }
+                                                <button type="submit" class="btn btn-primary btn-sm" disabled="@isSubmittingResponse">
+                                                    @if (isSubmittingResponse)
+                                                    {
+                                                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                                        <span>Submitting...</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-send me-1"></i> <span>Send Response</span>
+                                                    }
+                                                </button>
+                                            </EditForm>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseQueryModal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private int totalClaims = 0;
+    private int pendingClaims = 0;
+    private int approvedClaims = 0;
+    private int rejectedClaims = 0;
+
+    private bool isLoading = true;
+    private List<ClaimResponseDTO>? claims;
+
+    // Query Modal state
+    private bool showQueryModal = false;
+    private bool isLoadingQueries = false;
+    private string selectedClaimNumber = string.Empty;
+    private List<ClaimQueryDTO>? queries;
+
+    private RespondClaimQueryDTO respondDto = new();
+    private IBrowserFile? selectedFile;
+    private bool isSubmittingResponse = false;
+    private string? uploadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadClaimsAsync();
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private async Task LoadClaimsAsync()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetFromJsonAsync<ApiResponse<IReadOnlyList<ClaimResponseDTO>>>("api/claims/my-claims");
+            if (response != null && response.Success && response.Data != null)
+            {
+                claims = response.Data.ToList();
+                totalClaims = claims.Count;
+                pendingClaims = claims.Count(c => c.ClaimStatus == ClaimStatus.Submitted || c.ClaimStatus == ClaimStatus.UnderReview);
+                approvedClaims = claims.Count(c => c.ClaimStatus == ClaimStatus.Approved);
+                rejectedClaims = claims.Count(c => c.ClaimStatus == ClaimStatus.Rejected);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading claims: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OpenQueryModal(string claimNumber)
+    {
+        selectedClaimNumber = claimNumber;
+        showQueryModal = true;
+        await LoadQueriesAsync();
+    }
+
+    private void CloseQueryModal()
+    {
+        showQueryModal = false;
+        selectedClaimNumber = string.Empty;
+        queries = null;
+    }
+
+    private async Task LoadQueriesAsync()
+    {
+        isLoadingQueries = true;
+        try
+        {
+            queries = await Http.GetFromJsonAsync<List<ClaimQueryDTO>>($"api/claim-query/{selectedClaimNumber}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading queries: {ex.Message}");
+        }
+        finally
+        {
+            isLoadingQueries = false;
+        }
+    }
+
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        uploadError = null;
+    }
+
+    private async Task SubmitResponse(int queryId)
+    {
+        if (string.IsNullOrWhiteSpace(respondDto.ResponseText)) return;
+
+        isSubmittingResponse = true;
+        uploadError = null;
+        StateHasChanged();
+
+        try
+        {
+            // 1. Upload document if selected
+            if (selectedFile != null)
+            {
+                using var content = new MultipartFormDataContent();
+                
+                var fileContent = new StreamContent(selectedFile.OpenReadStream(10 * 1024 * 1024)); // 10MB limit
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(selectedFile.ContentType);
+                
+                content.Add(fileContent, "File", selectedFile.Name);
+                content.Add(new StringContent(selectedClaimNumber), "ClaimNumber");
+                content.Add(new StringContent("QueryResponseDocument"), "DocumentType");
+
+                var uploadResponse = await Http.PostAsync("api/claim-documents/upload", content);
+                if (!uploadResponse.IsSuccessStatusCode)
+                {
+                    uploadError = "Failed to upload document.";
+                    isSubmittingResponse = false;
+                    return;
+                }
+            }
+
+            // 2. Submit the text response
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            respondDto.ClaimQueryId = queryId;
+            respondDto.RespondedByUserId = authState.User.Identity?.Name ?? "hospital_user";
+
+            var response = await Http.PostAsJsonAsync("api/claim-query/respond", respondDto);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                // Reset form and reload queries
+                respondDto = new RespondClaimQueryDTO();
+                selectedFile = null;
+                await LoadQueriesAsync();
+                
+                // Also reload claims to potentially update statuses
+                await LoadClaimsAsync();
+            }
+            else
+            {
+                uploadError = "Failed to submit response text.";
+            }
+        }
+        catch (Exception ex)
+        {
+            uploadError = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmittingResponse = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetStatusBadgeClass(ClaimStatus status)
+    {
+        return status switch
+        {
+            ClaimStatus.Submitted => "bg-primary",
+            ClaimStatus.UnderReview => "bg-warning text-dark",
+            ClaimStatus.Approved => "bg-success",
+            ClaimStatus.Rejected => "bg-danger",
+            _ => "bg-secondary"
+        };
+    } private void NavigateToCreateClaim()
+    {
+        NavigationManager.NavigateTo("/create-claim");
+    }
+}

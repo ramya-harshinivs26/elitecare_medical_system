@@ -1,0 +1,171 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>MedicalInsuranceClaim.API</name>
+    </assembly>
+    <members>
+        <member name="T:MedicalInsuranceClaim.API.Controllers.ClaimQueryController">
+            <summary>
+            Handles claim query operations.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimQueryController.RaiseQuery(MedicalInsurance.Application.DTO.RaiseClaimQueryDTO)">
+            <summary>
+            Raises a claim query.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimQueryController.RespondQuery(MedicalInsurance.Application.DTOs.ClaimReview.RespondClaimQueryDTO)">
+            <summary>
+            Responds to a query.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimQueryController.GetQueries(System.String)">
+            <summary>
+            Retrieves all queries for a claim.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimQueryController.GetMyPendingQueries">
+            <summary>
+            Retrieves all pending queries for the logged in user.
+            </summary>
+        </member>
+        <member name="T:MedicalInsuranceClaim.API.Controllers.ClaimReviewController">
+            <summary>
+            Handles claim review operations.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimReviewController.AssignClaim(MedicalInsurance.Application.DTOs.ClaimReview.AssignClaimReviewDTO)">
+            <summary>
+            Assigns a reviewer to a claim.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimReviewController.StartReview(System.String)">
+            <summary>
+            Starts review process.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimReviewController.Approve(MedicalInsurance.Application.DTOs.ClaimReview.ApproveClaimDTO)">
+            <summary>
+            Recommends approval.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimReviewController.PartialApprove(MedicalInsurance.Application.DTOs.ClaimReview.PartialApproveClaimDTO)">
+            <summary>
+            Recommends partial approval.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.ClaimReviewController.Reject(MedicalInsurance.Application.DTOs.ClaimReview.RejectClaimDTO)">
+            <summary>
+            Recommends rejection.
+            </summary>
+        </member>
+        <member name="T:MedicalInsuranceClaim.API.Controllers.DocumentVerificationController">
+            <summary>
+            Handles document verification operations.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.DocumentVerificationController.VerifyDocument(MedicalInsurance.Application.DTO.DocumentVerificationDTO,System.Threading.CancellationToken)">
+            <summary>
+            Verifies a claim document.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.DocumentVerificationController.GetVerificationByDocument(System.Int32)">
+            <summary>
+            Gets verification details by claim document.
+            </summary>
+        </member>
+        <member name="M:MedicalInsuranceClaim.API.Controllers.DocumentVerificationController.GetByClaimNumber(System.String)">
+            <summary>
+            Gets all document verifications
+            belonging to a claim.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.CustomerPolicyController.CreatePolicy(MedicalInsurance.Application.DTO.CreateCustomerPolicyDTO,System.Threading.CancellationToken)">
+            <summary>
+            Purchase Policy
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.CustomerPolicyController.GetPolicyByNumber(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Search Policy
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.CustomerPolicyController.GetPoliciesByInsuree(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Get Policies by Insuree
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.CustomerPolicyController.ApprovePolicy(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Approve Pending Policy
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.CustomerPolicyController.GetPendingPolicies(System.Threading.CancellationToken)">
+            <summary>
+            Get Pending Policies
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.API.Controllers.InsureeController">
+            <summary>
+            Controller for managing insurees, providing endpoints to create new insurees
+            and retrieve existing ones by their unique insuree number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.InsureeController.CreateInsuree(MedicalInsurance.Application.DTO.CreateInsureeDTO,System.Threading.CancellationToken)">
+            <summary>
+            Creates a new insuree.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.InsureeController.GetInsureeByNumber(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Gets an insuree by insuree number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.InsureeController.GetAllInsurees(System.Threading.CancellationToken)">
+            <summary>
+            Gets all registered insurees.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.InsureeController.UpdateInsuree(System.String,MedicalInsurance.Application.DTO.UpdateInsureeDTO,System.Threading.CancellationToken)">
+            <summary>
+            Updates an existing insuree's profile.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.API.Controllers.MasterController">
+            <summary>
+            Provides master data used throughout the application.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.MasterController.GetIdentityProofTypes">
+            <summary>
+            Gets all identity proof types.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.MasterController.GetGenders">
+            <summary>
+            Gets all gender types.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.MasterController.GetBloodTypes">
+            <summary>
+            Gets all blood groups.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.MasterController.GetMaritalStatuses">
+            <summary>
+            Gets all marital statuses.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.API.Controllers.MasterController.GetPolicyStatuses">
+            <summary>
+            Gets all policy statuses.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.API.SharedResource">
+            <summary>
+            SharedResource class serves as a marker for
+            shared localization resources in the application.
+            </summary>
+        </member>
+    </members>
+</doc>

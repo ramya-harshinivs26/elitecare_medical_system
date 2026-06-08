@@ -1,0 +1,570 @@
+@page "/insuree/claims"
+@using Microsoft.AspNetCore.Components.Authorization
+@using MedicalInsurance.Application.DTO
+@using MedicalInsuranceClaim.Domain.Enums
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@inject MedicalInsurance.Blazor.Services.ToastService ToastService
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Insuree")]
+
+<PageTitle>Claims Tracker - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">Claims Tracker</h1>
+            <p class="text-muted-custom">Track the real-time status of your medical insurance claims filed by you or your hospital.</p>
+        </div>
+        <div class="glass-pill px-3 py-2">
+            <span class="pulse-indicator"></span>
+            <span class="text-small">Live Tracking Enabled</span>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading your claims...</p>
+        </div>
+    }
+    else if (!hasProfile)
+    {
+        <div class="alert alert-warning-custom fade show mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <span class="alert-icon mr-2">⚠</span>
+                <div>You have not linked an Insuree Profile yet. Please <a href="/insurees" class="alert-link">Create Profile</a> to track claims.</div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Summary Stats Card Grid -->
+        <div class="row g-3 mb-5">
+            <div class="col-sm-6 col-md-3">
+                <div class="stats-mini-card p-3 shadow-sm rounded-custom text-center">
+                    <div class="text-muted text-uppercase text-small fw-bold">Total Claims</div>
+                    <h2 class="fw-bold mt-1 text-primary-custom">@claims.Count</h2>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="stats-mini-card p-3 shadow-sm rounded-custom text-center border-start border-warning border-3">
+                    <div class="text-muted text-uppercase text-small fw-bold">Active Queries</div>
+                    <h2 class="fw-bold mt-1 text-warning-custom">@claims.Count(c => c.ClaimStatus == ClaimStatus.QueryRaised)</h2>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="stats-mini-card p-3 shadow-sm rounded-custom text-center border-start border-success border-3">
+                    <div class="text-muted text-uppercase text-small fw-bold">Approved / Settled</div>
+                    <h2 class="fw-bold mt-1 text-success-custom">@claims.Count(c => c.ClaimStatus == ClaimStatus.Approved || c.ClaimStatus == ClaimStatus.PartiallyApproved || c.ClaimStatus == ClaimStatus.Settled)</h2>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="stats-mini-card p-3 shadow-sm rounded-custom text-center border-start border-secondary border-3">
+                    <div class="text-muted text-uppercase text-small fw-bold">Processing</div>
+                    <h2 class="fw-bold mt-1 text-muted">@claims.Count(c => c.ClaimStatus == ClaimStatus.Submitted || c.ClaimStatus == ClaimStatus.UnderReview)</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Claims List -->
+            <div class="col-lg-7">
+                <div class="custom-card shadow-lg mb-4">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h5 class="mb-0 fw-bold">Claims History</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="ps-4">Claim #</th>
+                                        <th>Hospital</th>
+                                        <th>Date</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (claims.Any())
+                                    {
+                                        @foreach (var claim in claims)
+                                        {
+                                            <tr class="claim-row @(selectedClaim?.ClaimNumber == claim.ClaimNumber ? "table-active-custom" : "")" 
+                                                @onclick="() => SelectClaim(claim)">
+                                                <td class="ps-4 fw-bold text-primary">
+                                                    <a href="javascript:void(0)" class="text-decoration-none">@claim.ClaimNumber</a>
+                                                </td>
+                                                <td>
+                                                    <span class="text-truncate d-inline-block" style="max-width: 140px;" title="@claim.HospitalName">
+                                                        @(string.IsNullOrEmpty(claim.HospitalName) ? "Self Filed" : claim.HospitalName)
+                                                    </span>
+                                                </td>
+                                                <td>@claim.ClaimDate.ToString("dd-MM-yyyy")</td>
+                                                <td class="fw-bold">₹@claim.ClaimAmount.ToString("N2")</td>
+                                                <td>
+                                                    <span class="badge @GetBadgeClass(claim.ClaimStatus)">
+                                                        @GetStatusDisplayText(claim.ClaimStatus)
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="5" class="text-center py-5 text-muted">
+                                                <i class="bi bi-file-earmark-medical display-4 d-block mb-3"></i>
+                                                <h6 class="fw-bold">No claims found</h6>
+                                                <p class="text-small">Any claim filed by you or empanelled hospitals will appear here.</p>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Claim Status Tracking Timeline -->
+            <div class="col-lg-5">
+                <div class="custom-card shadow-lg p-4">
+                    @if (selectedClaim != null)
+                    {
+                        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+                            <div>
+                                <h5 class="fw-bold mb-1">Claim Detail & Progress</h5>
+                                <span class="text-small text-muted">Claim No: <strong class="text-primary">@selectedClaim.ClaimNumber</strong></span>
+                            </div>
+                            <span class="badge @GetBadgeClass(selectedClaim.ClaimStatus) px-3 py-2">
+                                @GetStatusDisplayText(selectedClaim.ClaimStatus)
+                            </span>
+                        </div>
+
+                        <!-- Info Grid -->
+                        <div class="row g-3 mb-4 bg-light rounded p-3 text-small">
+                            <div class="col-6">
+                                <span class="text-muted d-block">Empanelled Hospital</span>
+                                <strong class="text-dark">@(string.IsNullOrEmpty(selectedClaim.HospitalName) ? "Self Filed" : selectedClaim.HospitalName)</strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block">Policy Covered</span>
+                                <strong class="text-dark">@selectedClaim.PolicyNumber</strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block">Requested Amount</span>
+                                <strong class="text-dark">₹@selectedClaim.ClaimAmount.ToString("N2")</strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="text-muted d-block">Submission Date</span>
+                                <strong class="text-dark">@(selectedClaim.SubmissionDate?.ToString("MMM dd, yyyy") ?? "N/A")</strong>
+                            </div>
+                        </div>
+
+                        <!-- Stepper Timeline -->
+                        <h6 class="fw-bold mb-3">Live Claim Progress</h6>
+                        <div class="timeline-stepper">
+                            
+                            <!-- Step 1: Draft / Filed -->
+                            <div class="step-item @(GetStepClass(1))">
+                                <div class="step-icon">
+                                    <i class="bi bi-file-earmark-plus"></i>
+                                </div>
+                                <div class="step-content">
+                                    <h6 class="step-title">Claim Filed</h6>
+                                    <p class="step-desc">The claim was successfully initialized and registered in the system.</p>
+                                </div>
+                            </div>
+
+                            <!-- Step 2: Submitted -->
+                            <div class="step-item @(GetStepClass(2))">
+                                <div class="step-icon">
+                                    <i class="bi bi-send-check"></i>
+                                </div>
+                                <div class="step-content">
+                                    <h6 class="step-title">Sent for Review</h6>
+                                    <p class="step-desc">The claim has been submitted to the Insurance review board.</p>
+                                </div>
+                            </div>
+
+                            <!-- Step 3: Under Review / Query -->
+                            <div class="step-item @(GetStepClass(3))">
+                                <div class="step-icon">
+                                    @if (selectedClaim.ClaimStatus == ClaimStatus.QueryRaised)
+                                    {
+                                        <i class="bi bi-question-circle-fill text-warning animate-pulse"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-search"></i>
+                                    }
+                                </div>
+                                <div class="step-content">
+                                    <h6 class="step-title">
+                                        @if (selectedClaim.ClaimStatus == ClaimStatus.QueryRaised)
+                                        {
+                                            <span class="text-warning fw-bold">Query Raised</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Medical Review</span>
+                                        }
+                                    </h6>
+                                    <p class="step-desc">
+                                        @if (selectedClaim.ClaimStatus == ClaimStatus.QueryRaised)
+                                        {
+                                            <span class="text-warning-custom">The reviewer has raised a query. The hospital must upload the requested clarifications.</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Our medical review team is assessing claim documents and policy coverage.</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Step 4: Decision -->
+                            <div class="step-item @(GetStepClass(4))">
+                                <div class="step-icon">
+                                    @if (selectedClaim.ClaimStatus == ClaimStatus.Rejected)
+                                    {
+                                        <i class="bi bi-x-circle-fill text-danger"></i>
+                                    }
+                                    else if (selectedClaim.ClaimStatus == ClaimStatus.Settled)
+                                    {
+                                        <i class="bi bi-cash-stack"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    }
+                                </div>
+                                <div class="step-content">
+                                    <h6 class="step-title">
+                                        @if (selectedClaim.ClaimStatus == ClaimStatus.Rejected)
+                                        {
+                                            <span class="text-danger">Claim Rejected</span>
+                                        }
+                                        else if (selectedClaim.ClaimStatus == ClaimStatus.Settled)
+                                        {
+                                            <span>Claim Settled</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Processing Outcome</span>
+                                        }
+                                    </h6>
+                                    <p class="step-desc">
+                                        @if (selectedClaim.ClaimStatus == ClaimStatus.Approved || selectedClaim.ClaimStatus == ClaimStatus.PartiallyApproved)
+                                        {
+                                            <span class="text-success-custom">Approved! Awaiting financial payout process.</span>
+                                        }
+                                        else if (selectedClaim.ClaimStatus == ClaimStatus.Settled)
+                                        {
+                                            <span class="text-success-custom">Payment has been successfully processed and transferred.</span>
+                                        }
+                                        else if (selectedClaim.ClaimStatus == ClaimStatus.Rejected)
+                                        {
+                                            <span class="text-danger">The claim was rejected. Please review policy exclusions.</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Final authorization stage after review completion.</span>
+                                        }
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-info-circle display-4 d-block mb-3"></i>
+                            <h5>Select a Claim</h5>
+                            <p>Click on any claim in the list to track its real-time progress history.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool hasProfile = false;
+    private string insureeNumber = string.Empty;
+
+    private List<ClaimResponseDTO> claims = new();
+    private ClaimResponseDTO? selectedClaim;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            var insureeClaim = user.FindFirst("InsureeNumber");
+            if (insureeClaim != null && !string.IsNullOrEmpty(insureeClaim.Value))
+            {
+                insureeNumber = insureeClaim.Value;
+                hasProfile = true;
+                await LoadClaims();
+            }
+            else
+            {
+                isLoading = false;
+            }
+        }
+    }
+
+    private async Task LoadClaims()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetAsync($"api/claims/insuree/{insureeNumber}");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<List<ClaimResponseDTO>>>();
+                if (apiResult != null && apiResult.Success && apiResult.Data != null)
+                {
+                    claims = apiResult.Data.OrderByDescending(c => c.ClaimDate).ToList();
+                    
+                    if (claims.Any())
+                    {
+                        selectedClaim = claims.First();
+                    }
+                }
+            }
+            else
+            {
+                ToastService.ShowError("Failed to fetch claims database records.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Network error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void SelectClaim(ClaimResponseDTO claim)
+    {
+        selectedClaim = claim;
+    }
+
+    private string GetBadgeClass(ClaimStatus status) => status switch
+    {
+        ClaimStatus.Draft => "bg-secondary-custom",
+        ClaimStatus.Submitted => "bg-primary-light-custom text-primary",
+        ClaimStatus.UnderReview => "bg-info-custom",
+        ClaimStatus.QueryRaised => "bg-warning-custom",
+        ClaimStatus.Approved => "bg-success-custom",
+        ClaimStatus.PartiallyApproved => "bg-success-custom opacity-75",
+        ClaimStatus.Rejected => "bg-danger-custom",
+        ClaimStatus.Settled => "bg-success-custom",
+        _ => "bg-secondary"
+    };
+
+    private string GetStatusDisplayText(ClaimStatus status) => status switch
+    {
+        ClaimStatus.Draft => "Draft",
+        ClaimStatus.Submitted => "Submitted",
+        ClaimStatus.UnderReview => "Under Review",
+        ClaimStatus.QueryRaised => "Query Raised",
+        ClaimStatus.Approved => "Approved",
+        ClaimStatus.PartiallyApproved => "Part. Approved",
+        ClaimStatus.Rejected => "Rejected",
+        ClaimStatus.Settled => "Settled",
+        _ => status.ToString()
+    };
+
+    private string GetStepClass(int stepIndex)
+    {
+        if (selectedClaim == null) return "step-pending";
+
+        var currentStatus = selectedClaim.ClaimStatus;
+
+        switch (stepIndex)
+        {
+            case 1:
+                // Claim Filed is always done
+                return "step-completed";
+
+            case 2:
+                // Sent for Review: Done if status is >= Submitted
+                if (currentStatus >= ClaimStatus.Submitted)
+                    return "step-completed";
+                return "step-pending";
+
+            case 3:
+                // Medical Review:
+                if (currentStatus == ClaimStatus.QueryRaised)
+                    return "step-active-warning";
+                if (currentStatus == ClaimStatus.UnderReview)
+                    return "step-active";
+                if (currentStatus > ClaimStatus.UnderReview)
+                    return "step-completed";
+                return "step-pending";
+
+            case 4:
+                // Processing Outcome: Done if Approved, PartiallyApproved, Rejected, Settled
+                if (currentStatus == ClaimStatus.Approved || 
+                    currentStatus == ClaimStatus.PartiallyApproved || 
+                    currentStatus == ClaimStatus.Rejected || 
+                    currentStatus == ClaimStatus.Settled)
+                {
+                    if (currentStatus == ClaimStatus.Rejected)
+                        return "step-completed-danger";
+                    return "step-completed";
+                }
+                return "step-pending";
+
+            default:
+                return "step-pending";
+        }
+    }
+}
+
+<style>
+    .claim-row {
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .table-active-custom {
+        background-color: rgba(108, 99, 255, 0.08) !important;
+        border-left: 3px solid var(--primary-color, #6c63ff);
+    }
+    .stats-mini-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .animate-pulse {
+        animation: pulse 1.5s infinite;
+    }
+    @@keyframes pulse {
+        0% { opacity: 0.6; }
+        50% { opacity: 1; }
+        100% { opacity: 0.6; }
+    }
+
+    /* Stepper Styles */
+    .timeline-stepper {
+        position: relative;
+        padding-left: 2.2rem;
+        margin-top: 1rem;
+    }
+    .timeline-stepper::before {
+        content: '';
+        position: absolute;
+        left: 0.85rem;
+        top: 0.5rem;
+        bottom: 0.5rem;
+        width: 2px;
+        background: rgba(0, 0, 0, 0.08);
+        z-index: 1;
+    }
+    .step-item {
+        position: relative;
+        margin-bottom: 2rem;
+    }
+    .step-item:last-child {
+        margin-bottom: 0;
+    }
+    .step-icon {
+        position: absolute;
+        left: -2.2rem;
+        top: 0;
+        width: 1.8rem;
+        height: 1.8rem;
+        border-radius: 50%;
+        background: #f3f4f6;
+        border: 2px solid #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+        font-size: 0.8rem;
+        color: #9ca3af;
+        transition: all 0.3s;
+    }
+    .step-content {
+        padding-left: 0.5rem;
+    }
+    .step-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin: 0 0 0.2rem 0;
+        color: #4b5563;
+    }
+    .step-desc {
+        font-size: 0.78rem;
+        margin: 0;
+        color: #9ca3af;
+        line-height: 1.35;
+    }
+
+    /* Completed Step State */
+    .step-completed .step-icon {
+        background: #22c55e;
+        border-color: #22c55e;
+        color: white;
+    }
+    .step-completed .step-title {
+        color: #1f2937;
+    }
+    .step-completed .step-desc {
+        color: #4b5563;
+    }
+
+    /* Active Step State */
+    .step-active .step-icon {
+        background: var(--primary-color, #6c63ff);
+        border-color: var(--primary-color, #6c63ff);
+        color: white;
+        box-shadow: 0 0 0 4px rgba(108, 99, 255, 0.15);
+    }
+    .step-active .step-title {
+        color: var(--primary-color, #6c63ff);
+    }
+    .step-active .step-desc {
+        color: #4b5563;
+    }
+
+    /* Active Warning Step State (Query Raised) */
+    .step-active-warning .step-icon {
+        background: #eab308;
+        border-color: #eab308;
+        color: white;
+        box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.15);
+    }
+    .step-active-warning .step-title {
+        color: #d97706;
+    }
+    .step-active-warning .step-desc {
+        color: #b45309;
+    }
+
+    /* Completed Danger Step State (Rejected) */
+    .step-completed-danger .step-icon {
+        background: #ef4444;
+        border-color: #ef4444;
+        color: white;
+    }
+    .step-completed-danger .step-title {
+        color: #ef4444;
+    }
+    .step-completed-danger .step-desc {
+        color: #b91c1c;
+    }
+</style>

@@ -1,0 +1,150 @@
+@page "/reporting/monthly-claims"
+@using MedicalInsurance.Application.DTOs.Reporting
+@using MedicalInsurance.Blazor.Services
+@inject ReportApiClientService ReportService
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Finance,InsuranceAdmin")]
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Monthly Claims Report</h2>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <EditForm Model="filter" OnValidSubmit="LoadReport">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label">Start Date</label>
+                        <InputDate @bind-Value="filter.StartDate" class="form-control" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">End Date</label>
+                        <InputDate @bind-Value="filter.EndDate" class="form-control" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Claim Status</label>
+                        <InputSelect @bind-Value="filter.ClaimStatus" class="form-select">
+                            <option value="">All</option>
+                            <option value="Submitted">Submitted</option>
+                            <option value="UnderReview">UnderReview</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                            <option value="Settled">Settled</option>
+                        </InputSelect>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Policy Category</label>
+                        <InputText @bind-Value="filter.PolicyCategoryName" class="form-control" placeholder="Optional" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Policy Plan</label>
+                        <InputText @bind-Value="filter.PolicyPlanName" class="form-control" placeholder="Optional" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-1"></i> Generate
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (reports != null)
+    {
+        @if (reports.Any())
+        {
+            <div class="card shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Claim #</th>
+                                    <th>Date</th>
+                                    <th>Policy #</th>
+                                    <th>Category</th>
+                                    <th>Plan</th>
+                                    <th>Claim Amt</th>
+                                    <th>Approved Amt</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in reports)
+                                {
+                                    <tr>
+                                        <td><span class="badge bg-secondary">@item.ClaimNumber</span></td>
+                                        <td>@item.ClaimDate.ToShortDateString()</td>
+                                        <td>@item.PolicyNumber</td>
+                                        <td>@item.PolicyCategoryName</td>
+                                        <td>@item.PolicyPlanName</td>
+                                        <td class="fw-bold">@item.ClaimAmount.ToString("C")</td>
+                                        <td class="text-success fw-bold">@item.ApprovedAmount.ToString("C")</td>
+                                        <td>
+                                            <span class="badge @GetStatusBadgeClass(item.ClaimStatus)">@item.ClaimStatus</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-end">
+                    <span class="fw-bold">Total Claimed: @reports.Sum(r => r.ClaimAmount).ToString("C")</span>
+                    <span class="mx-3">|</span>
+                    <span class="fw-bold text-success">Total Approved: @reports.Sum(r => r.ApprovedAmount).ToString("C")</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info shadow-sm" role="alert">
+                <i class="bi bi-info-circle me-2"></i> No claims found for the selected criteria.
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private ReportFilterDTO filter = new ReportFilterDTO
+    {
+        StartDate = DateTime.Today.AddDays(-30),
+        EndDate = DateTime.Today
+    };
+
+    private List<MonthlyClaimReportDTO>? reports;
+    private bool isLoading = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReport();
+    }
+
+    private async Task LoadReport()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        reports = await ReportService.GetMonthlyClaimsAsync(filter);
+        
+        isLoading = false;
+    }
+
+    private string GetStatusBadgeClass(string status) => status switch
+    {
+        "Approved" => "bg-success",
+        "Rejected" => "bg-danger",
+        "Settled" => "bg-info text-dark",
+        "Submitted" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+}

@@ -1,0 +1,722 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>MedicalInsurance.Tests</name>
+    </assembly>
+    <members>
+        <member name="T:MedicalInsurance.Tests.Domain.EntityTests">
+            <summary>
+            Contains unit tests for all domain entities in the MedicalInsurance system.
+            Validates property setters, default values, and collection initializations.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Domain.EntityTests.ConcreteEntity">
+            <summary>
+            Concrete subclass used to exercise <see cref="T:MedicalInsurance.Domain.Entities.BaseEntity"/> in tests
+            without needing a real entity.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.BaseEntity_DefaultIsActive_IsTrue">
+            <summary>
+            Verifies that a freshly constructed <see cref="T:MedicalInsurance.Domain.Entities.BaseEntity"/> defaults
+            <see cref="P:MedicalInsurance.Domain.Entities.BaseEntity.IsActive"/> to <c>true</c>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.BaseEntity_DefaultCreatedDate_IsDefaultDateTime">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.BaseEntity.CreatedDate"/> starts as the default
+            <see cref="T:System.DateTime"/> value (i.e. has not been assigned explicitly).
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.BaseEntity_DefaultUpdatedDate_IsNull">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.BaseEntity.UpdatedDate"/> is <c>null</c> by default.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.BaseEntity_DefaultModifiedDate_IsNull">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.BaseEntity.ModifiedDate"/> is <c>null</c> by default.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.BaseEntity_SetIsActive_RetainsValue">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.BaseEntity.IsActive"/> can be set to <c>false</c>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.BaseEntity_SetCreatedDate_RetainsValue">
+            <summary>
+            Verifies that assigning <see cref="P:MedicalInsurance.Domain.Entities.BaseEntity.CreatedDate"/> is reflected correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that <see cref="T:MedicalInsurance.Domain.Entities.ClaimEntity"/> can be constructed and that
+            scalar string properties default to <see cref="F:System.String.Empty"/>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimEntity"/> can be set
+            and that the assigned values are correctly retained.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_ClaimDocuments_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimEntity.ClaimDocuments"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_ClaimReviews_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimEntity.ClaimReviews"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_ClaimQueries_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimEntity.ClaimQueries"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_ClaimStatusHistories_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimEntity.ClaimStatusHistories"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimEntity_ClaimDocuments_CanAddItems">
+            <summary>
+            Verifies that items can be added to <see cref="P:MedicalInsurance.Domain.Entities.ClaimEntity.ClaimDocuments"/>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.InsureeEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that all string properties on <see cref="T:MedicalInsurance.Domain.Entities.InsureeEntity"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.InsureeEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.InsureeEntity"/> can be set
+            and that the assigned values are correctly retained.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.InsureeEntity_Policies_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.InsureeEntity.Policies"/> is initialized
+            to a non-null, empty collection by the constructor.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.InsureeEntity_Claims_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.InsureeEntity.Claims"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.InsureeEntity_MedicalHistories_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.InsureeEntity.MedicalHistories"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.CustomerPolicyEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that string properties on <see cref="T:MedicalInsurance.Domain.Entities.CustomerPolicyEntity"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.CustomerPolicyEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that all scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.CustomerPolicyEntity"/>
+            can be set and that the values are retained correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.CustomerPolicyEntity_Claims_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.CustomerPolicyEntity.Claims"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimDocument_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that string properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimDocument"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimDocument_PropertySetters_RetainValues">
+            <summary>
+            Verifies that all scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimDocument"/>
+            can be set and that the values are retained correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimDocument_DocumentVerifications_InitializedToEmptyCollection">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimDocument.DocumentVerifications"/> is initialized
+            to a non-null, empty collection upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.SettlementEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that string properties on <see cref="T:MedicalInsurance.Domain.Entities.SettlementEntity"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.SettlementEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that all scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.SettlementEntity"/>
+            can be set and that the values are retained correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimReviewEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that string properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimReviewEntity"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimReviewEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that all scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimReviewEntity"/>
+            can be set and that the values are retained correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimReviewEntity_ReviewRemarks_AcceptsNull">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimReviewEntity.ReviewRemarks"/> accepts <c>null</c>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimQueryEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that string properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimQueryEntity"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimQueryEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that all scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.ClaimQueryEntity"/>
+            can be set and that the values are retained correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimQueryEntity_ResponseText_AcceptsNull">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimQueryEntity.ResponseText"/> accepts <c>null</c>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.ClaimQueryEntity_ResponseDate_AcceptsNull">
+            <summary>
+            Verifies that <see cref="P:MedicalInsurance.Domain.Entities.ClaimQueryEntity.ResponseDate"/> accepts <c>null</c>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.MedicalHistoryEntity_StringProperties_DefaultToEmpty">
+            <summary>
+            Verifies that string properties on <see cref="T:MedicalInsurance.Domain.Entities.MedicalHistoryEntity"/>
+            default to <see cref="F:System.String.Empty"/> upon construction.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.MedicalHistoryEntity_PropertySetters_RetainValues">
+            <summary>
+            Verifies that all scalar properties on <see cref="T:MedicalInsurance.Domain.Entities.MedicalHistoryEntity"/>
+            can be set and that the values are retained correctly.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Domain.EntityTests.MedicalHistoryEntity_NullableProperties_AcceptNull">
+            <summary>
+            Verifies that nullable string properties on <see cref="T:MedicalInsurance.Domain.Entities.MedicalHistoryEntity"/>
+            accept <c>null</c> values.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Services.ClaimServiceTests">
+            <summary>
+            Unit tests for <see cref="T:MedicalInsurance.Application.Services.ClaimService"/>, covering all public methods
+            under various conditions to achieve 100% code coverage.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.#ctor">
+            <summary>
+            Initialises mocks and constructs the <see cref="T:MedicalInsurance.Application.Services.ClaimService"/> system-under-test.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_ValidRequest_CallsValidationService">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.CreateClaimAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/> calls the validation
+            service before any other operation.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_ValidRequest_GeneratesClaimNumber">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.CreateClaimAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/> generates a claim number
+            and assigns it to the new entity.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_ValidRequest_SetsStatusToDraft">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.CreateClaimAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/> sets the claim status
+            to <see cref="F:MedicalInsuranceClaim.Domain.Enums.ClaimStatus.Draft"/> upon creation.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_ValidRequest_SetsIsActiveAndClearsSubmissionDate">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.CreateClaimAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/> sets <c>IsActive = true</c>
+            and clears the <c>SubmissionDate</c>.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_PolicyFound_SetsCoverageAvailableAtClaimTime">
+            <summary>
+            Verifies that when a policy is found, the claim's coverage amount is populated
+            from <c>RemainingCoverageAmount</c> on the policy.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_PolicyNotFound_DoesNotSetCoverageAmount">
+            <summary>
+            Verifies that when no policy is found, the coverage amount remains unchanged (0).
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_ValidRequest_SavesClaimToRepository">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.CreateClaimAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/> saves the entity to
+            the repository exactly once.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.CreateClaimAsync_ValidRequest_ReturnsSuccessResponse">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.CreateClaimAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/> returns a successful
+            <see cref="T:MedicalInsurance.Application.Common.ApiResponse`1"/> containing the mapped DTO.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ClaimNotFound_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the claim is not found.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ClaimNotInDraftStatus_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the claim is not in Draft status.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_HospitalNameMissing_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the hospital name is missing.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_HospitalNameWhitespace_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the hospital name is whitespace.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_DiagnosisMissing_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the diagnosis is missing.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ClaimAmountIsZero_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the claim amount is zero.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ClaimAmountIsNegative_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the claim amount is negative.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_NoDocumentsUploaded_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when no documents have been uploaded.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ValidDraftClaim_SetsStatusToSubmitted">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> transitions the claim
+            status to <see cref="F:MedicalInsuranceClaim.Domain.Enums.ClaimStatus.Submitted"/> and updates the repository.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ValidDraftClaim_CallsRepositoryUpdate">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> calls
+            <c>UpdateAsync</c> on the repository once after a successful submission.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SubmitClaimAsync_ValidDraftClaim_ReturnsSuccessResponse">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.SubmitClaimAsync(System.String,System.Threading.CancellationToken)"/> returns a successful
+            <see cref="T:MedicalInsurance.Application.Common.ApiResponse`1"/> with the mapped claim DTO.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimByNumberAsync_ClaimNotFound_ThrowsBusinessException">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimByNumberAsync(System.String,System.Threading.CancellationToken)"/> throws a
+            <see cref="T:MedicalInsurance.Domain.Exceptions.BusinessException"/> when the claim is not found.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimByNumberAsync_ClaimFound_ReturnsSuccessResponse">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimByNumberAsync(System.String,System.Threading.CancellationToken)"/> returns a successful
+            response with the mapped DTO when the claim exists.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimsByPolicyAsync_ValidPolicyNumber_ReturnsMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimsByPolicyAsync(System.String,System.Threading.CancellationToken)"/> returns a mapped
+            list of claims for the given policy number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimsByPolicyAsync_NoClaims_ReturnsEmptyMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimsByPolicyAsync(System.String,System.Threading.CancellationToken)"/> returns an empty
+            mapped list when no claims exist for the policy.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimsByInsureeAsync_ValidInsureeNumber_ReturnsMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimsByInsureeAsync(System.String,System.Threading.CancellationToken)"/> returns a mapped
+            list of claims for the given insuree number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimsByInsureeAsync_NoClaims_ReturnsEmptyMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimsByInsureeAsync(System.String,System.Threading.CancellationToken)"/> returns an empty
+            mapped list when no claims exist for the insuree.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetPendingClaimsAsync_HasPendingClaims_ReturnsMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetPendingClaimsAsync(System.Threading.CancellationToken)"/> delegates to the
+            repository and returns the mapped list.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetPendingClaimsAsync_NoPendingClaims_ReturnsEmptyMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetPendingClaimsAsync(System.Threading.CancellationToken)"/> returns an empty
+            mapped list when no pending claims exist.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimsByCreatorAsync_ValidCreator_ReturnsMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimsByCreatorAsync(System.String,System.Threading.CancellationToken)"/> returns a mapped
+            list of claims for the specified creator.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetClaimsByCreatorAsync_NoClaimsForCreator_ReturnsEmptyMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetClaimsByCreatorAsync(System.String,System.Threading.CancellationToken)"/> returns an empty
+            mapped list when the creator has no claims.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetApprovedClaimsAsync_HasApprovedClaims_ReturnsMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetApprovedClaimsAsync(System.Threading.CancellationToken)"/> returns a mapped
+            list of approved claims.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.GetApprovedClaimsAsync_NoApprovedClaims_ReturnsEmptyMappedList">
+            <summary>
+            Verifies that <see cref="M:MedicalInsurance.Application.Services.ClaimService.GetApprovedClaimsAsync(System.Threading.CancellationToken)"/> returns an empty
+            mapped list when no approved claims exist.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.BuildCreateClaimDTO">
+            <summary>
+            Builds a minimal <see cref="T:MedicalInsurance.Application.DTO.CreateClaimDTO"/> suitable for use in happy-path tests.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.BuildClaimEntity(MedicalInsuranceClaim.Domain.Enums.ClaimStatus,System.String,System.String,System.Decimal)">
+            <summary>
+            Builds a <see cref="T:MedicalInsurance.Domain.Entities.ClaimEntity"/> pre-populated with test-friendly defaults.
+            </summary>
+            <param name="status">The claim status to assign.</param>
+            <param name="hospitalName">Hospital name; defaults to "City Hospital".</param>
+            <param name="diagnosis">Diagnosis text; defaults to "Fever".</param>
+            <param name="claimAmount">Claim amount; defaults to 5000.</param>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.ClaimServiceTests.SetupHappyPathMocks(MedicalInsurance.Application.DTO.CreateClaimDTO,MedicalInsurance.Domain.Entities.ClaimEntity,MedicalInsurance.Application.DTO.ClaimResponseDTO,System.String)">
+            <summary>
+            Configures all mocks required for the <c>CreateClaimAsync</c> happy path.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Services.SettlementServiceTests">
+            <summary>
+            Unit tests for <see cref="T:MedicalInsurance.Application.Services.SettlementService"/> using Moq and FluentAssertions.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.ProcessSettlementAsync_ValidApprovedClaim_ReturnsSuccess">
+            <summary>
+            Tests that ProcessSettlementAsync returns success when a valid approved claim is processed.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.ProcessSettlementAsync_ClaimNotFound_ReturnsError">
+            <summary>
+            Tests that ProcessSettlementAsync returns an error when the claim is not found.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.ProcessSettlementAsync_ClaimNotApproved_ReturnsError">
+            <summary>
+            Tests that ProcessSettlementAsync returns an error when the claim is not in Approved status.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.ProcessSettlementAsync_SettlementAmountExceedsClaim_ReturnsError">
+            <summary>
+            Tests that ProcessSettlementAsync returns an error when the settlement amount exceeds the claim amount.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.ProcessSettlementAsync_SettlementAmountExceedsCoverage_ReturnsError">
+            <summary>
+            Tests that ProcessSettlementAsync returns an error when the settlement amount exceeds the remaining coverage.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.ProcessSettlementAsync_AlreadySettled_ReturnsError">
+            <summary>
+            Tests that ProcessSettlementAsync returns an error if a settlement has already been processed.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.GetSettlementByClaimIdAsync_WhenFound_ReturnsSettlement">
+            <summary>
+            Tests that GetSettlementByClaimIdAsync returns the settlement if it exists.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Services.SettlementServiceTests.GetSettlementByClaimIdAsync_WhenNotFound_ReturnsError">
+            <summary>
+            Tests that GetSettlementByClaimIdAsync returns an error if not found.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests">
+            <summary>
+            Integration tests for <see cref="T:MedicalInsurance.Infrastructure.Repositories.MedicalHistoryRepository"/> using EF Core InMemory database.
+            Validates medical history creation and retrieval operations.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests.CreateContext">
+            <summary>
+            Creates a new <see cref="T:MedicalInsurance.Infrastructure.Data.MedicalInsuranceDbContext"/> backed by an isolated InMemory database.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests.AddAsync_ShouldPersistMedicalHistory">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.MedicalHistoryRepository.AddAsync(MedicalInsurance.Domain.Entities.MedicalHistoryEntity)"/> persists a medical history entity.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests.GetByInsureeNumberAsync_ReturnsAllRecordsForInsuree">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.MedicalHistoryRepository.GetByInsureeNumberAsync(System.String)"/> 
+            returns all medical history records for a given insuree.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests.GetByInsureeNumberAsync_WhenNoRecords_ReturnsEmpty">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.MedicalHistoryRepository.GetByInsureeNumberAsync(System.String)"/> 
+            returns an empty list when no records exist for the insuree.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests.GetByIdAsync_WhenFound_ReturnsRecord">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.MedicalHistoryRepository.GetByIdAsync(System.Int32)"/> 
+            returns the medical history record when found by ID.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.MedicalHistoryRepositoryTests.GetByIdAsync_WhenNotFound_ReturnsNull">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.MedicalHistoryRepository.GetByIdAsync(System.Int32)"/> 
+            returns null when no record exists with the given ID.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests">
+            <summary>
+            Integration tests for <see cref="T:MedicalInsurance.Infrastructure.Repositories.PolicyRepository"/> using EF Core InMemory database.
+            Validates CRUD and query operations for customer policies and related entities.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.CreateContext">
+            <summary>
+            Creates a new <see cref="T:MedicalInsurance.Infrastructure.Data.MedicalInsuranceDbContext"/> backed by an isolated InMemory database.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.AddAsync_ShouldPersistPolicy">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.PolicyRepository.AddAsync(MedicalInsurance.Domain.Entities.CustomerPolicyEntity,System.Threading.CancellationToken)"/> persists a policy to the database.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.GetByPolicyNumberAsync_WhenExists_ReturnsPolicy">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.PolicyRepository.GetByPolicyNumberAsync(System.String,System.Threading.CancellationToken)"/> returns the correct policy when it exists.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.GetByPolicyNumberAsync_WhenNotExists_ReturnsNull">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.PolicyRepository.GetByPolicyNumberAsync(System.String,System.Threading.CancellationToken)"/> returns null when the policy does not exist.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.GetPoliciesByInsureeAsync_ReturnsPoliciesForInsuree">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.PolicyRepository.GetPoliciesByInsureeAsync(System.String,System.Threading.CancellationToken)"/> returns all policies belonging to a specific insuree.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.GetInsureeAsync_WhenExists_ReturnsInsuree">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.PolicyRepository.GetInsureeAsync(System.String,System.Threading.CancellationToken)"/> returns the correct insuree when found.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.PolicyRepositoryTests.GetInsureeAsync_WhenNotExists_ReturnsNull">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.PolicyRepository.GetInsureeAsync(System.String,System.Threading.CancellationToken)"/> returns null when the insuree does not exist.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests">
+            <summary>
+            Integration tests for <see cref="T:MedicalInsurance.Infrastructure.Repositories.SettlementRepository"/> using EF Core InMemory database.
+            Validates settlement creation and retrieval operations.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests.CreateContext">
+            <summary>
+            Creates a new <see cref="T:MedicalInsurance.Infrastructure.Data.MedicalInsuranceDbContext"/> backed by an isolated InMemory database.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests.GetClaimForSettlementAsync_WhenClaimExists_ReturnsClaimWithNavigations">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.SettlementRepository.GetClaimForSettlementAsync(System.String)"/> 
+            returns the claim with its navigation properties when found.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests.GetClaimForSettlementAsync_WhenClaimNotFound_ReturnsNull">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.SettlementRepository.GetClaimForSettlementAsync(System.String)"/> 
+            returns null when the claim does not exist.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests.CreateSettlementAsync_ShouldPersistSettlement">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.SettlementRepository.CreateSettlementAsync(MedicalInsurance.Domain.Entities.SettlementEntity)"/> 
+            persists the settlement entity and returns it with an ID.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests.GetSettlementByClaimNumberAsync_WhenExists_ReturnsSettlement">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.SettlementRepository.GetSettlementByClaimNumberAsync(System.String)"/> 
+            returns the settlement when it exists.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Infrastructure.SettlementRepositoryTests.GetSettlementByClaimNumberAsync_WhenNotExists_ReturnsNull">
+            <summary>
+            Tests that <see cref="M:MedicalInsurance.Infrastructure.Repositories.SettlementRepository.GetSettlementByClaimNumberAsync(System.String)"/> 
+            returns null when no settlement exists for the given claim number.
+            </summary>
+        </member>
+        <member name="T:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests">
+            <summary>
+            Unit tests for <see cref="M:MedicalInsurance.Application.Services.ClaimValidationService.ValidateClaimCreationAsync(MedicalInsurance.Application.DTO.CreateClaimDTO,System.Threading.CancellationToken)"/>.
+            Covers every guard clause and the happy-path scenario to achieve 100 % branch coverage.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.#ctor">
+            <summary>
+            Initialises mocks and creates the system under test.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.BuildValidRequest">
+            <summary>
+            Builds a fully valid <see cref="T:MedicalInsurance.Application.DTO.CreateClaimDTO"/> so individual tests
+            need only override the property relevant to their scenario.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.BuildActivePolicy(System.String)">
+            <summary>
+            Builds a <see cref="T:MedicalInsurance.Domain.Entities.CustomerPolicyEntity"/> that passes every policy-level check.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.BuildActiveInsuree(System.String)">
+            <summary>
+            Builds an <see cref="T:MedicalInsurance.Domain.Entities.InsureeEntity"/> that passes every insuree-level check.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.SetupPolicyRepo(MedicalInsurance.Domain.Entities.CustomerPolicyEntity)">
+            <summary>
+            Configures the policy repository mock to return <paramref name="policy"/>
+            for any policy number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.SetupInsureeRepo(MedicalInsurance.Domain.Entities.InsureeEntity)">
+            <summary>
+            Configures the insuree repository mock to return <paramref name="insuree"/>
+            for any insuree number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.SetupClaimRepo(System.Collections.Generic.IReadOnlyList{MedicalInsurance.Domain.Entities.ClaimEntity})">
+            <summary>
+            Configures the claim repository mock to return <paramref name="existingClaims"/>
+            for any policy number.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenPolicyNotFound_ThrowsException">
+            <summary>
+            When the policy is not found in the repository, the service must throw
+            an <see cref="T:System.Exception"/> whose message indicates the policy does not exist.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenPolicyInactive_ThrowsException">
+            <summary>
+            When the policy exists but its status is not <see cref="F:MedicalInsurance.Domain.Enums.PolicyStatus.Active"/>,
+            the service must throw an <see cref="T:System.Exception"/> stating the policy is inactive.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenPremiumNotPaid_ThrowsException">
+            <summary>
+            When the premium has not been paid, the service must throw an
+            <see cref="T:System.Exception"/> about premium payment being pending.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenWaitingPeriodNotCompleted_ThrowsException">
+            <summary>
+            When the waiting period end date is in the future, the service must throw
+            an <see cref="T:System.Exception"/> stating the waiting period has not been completed.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenClaimAmountExceedsRemainingCoverage_ThrowsException">
+            <summary>
+            When the requested claim amount exceeds the policy's remaining coverage,
+            the service must throw an <see cref="T:System.Exception"/> about coverage being exceeded.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenInsureeNotFound_ThrowsException">
+            <summary>
+            When the insuree number does not resolve to a known insuree,
+            the service must throw an <see cref="T:System.Exception"/> indicating the insuree does not exist.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenInsureeInactive_ThrowsException">
+            <summary>
+            When the insuree is found but is marked inactive, the service must throw
+            an <see cref="T:System.Exception"/> stating the insuree is inactive.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenAdmissionDateAfterDischargeDate_ThrowsException">
+            <summary>
+            When the admission date is later than the discharge date,
+            the service must throw an <see cref="T:System.Exception"/> about the invalid date range.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenClaimAmountIsZero_ThrowsException">
+            <summary>
+            When the claim amount is zero or negative, the service must throw an
+            <see cref="T:System.Exception"/> requiring a positive amount.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenDuplicateClaimDetected_ThrowsException">
+            <summary>
+            When an existing active (non-rejected, non-settled) claim with matching
+            insuree number, hospital, diagnosis, and admission date already exists,
+            the service must throw an <see cref="T:System.Exception"/> about a duplicate claim.
+            </summary>
+        </member>
+        <member name="M:MedicalInsurance.Tests.Validators.ClaimValidationServiceTests.ValidateClaimCreationAsync_WhenAllValidationsPass_CompletesWithoutThrowing">
+            <summary>
+            When all validations pass, the method must complete without throwing
+            any exception.
+            </summary>
+        </member>
+    </members>
+</doc>

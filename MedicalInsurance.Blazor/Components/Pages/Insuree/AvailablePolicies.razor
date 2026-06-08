@@ -1,0 +1,124 @@
+@page "/insuree/policies"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@inject PolicyManagementApiClientService PolicyService
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Insuree")]
+
+<PageTitle>Available Policy Plans</PageTitle>
+
+<div class="container-fluid mb-5">
+    <div class="row mb-4 text-center">
+        <div class="col">
+            <h2 class="display-6 fw-bold">Explore Our Policy Plans</h2>
+            <p class="text-muted">Find the right medical insurance coverage tailored for your needs.</p>
+        </div>
+    </div>
+
+    @if (_isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+    }
+    else if (_policies == null || !_policies.Any())
+    {
+        <div class="alert alert-info text-center shadow-sm">
+            <h4>No active plans available at the moment.</h4>
+            <p>Please check back later.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            @foreach (var plan in _policies)
+            {
+                <div class="col">
+                    <div class="card h-100 shadow-sm border-0 bg-white">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <span class="badge bg-primary mb-2">@plan.PlanCode</span>
+                                    <h4 class="card-title fw-bold text-dark">@plan.PlanName</h4>
+                                </div>
+                            </div>
+                            
+                            <p class="card-text text-muted mb-4" style="min-height: 48px;">
+                                @(string.IsNullOrWhiteSpace(plan.Description) ? "Comprehensive health insurance plan covering your essential medical needs." : plan.Description)
+                            </p>
+
+                            <div class="row g-2 mb-4 bg-light rounded p-2">
+                                <div class="col-6">
+                                    <div class="text-muted small">Coverage</div>
+                                    <div class="fw-bold text-success">@plan.CoverageAmount.ToString("C")</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Premium / yr</div>
+                                    <div class="fw-bold text-primary">@plan.BasePremiumAmount.ToString("C")</div>
+                                </div>
+                            </div>
+                            
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2">
+                                    <i class="bi bi-clock-history text-secondary me-2"></i> Duration: @plan.PolicyDurationMonths Months
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-person-check text-secondary me-2"></i> Eligibility: Ages @plan.MinAgeEligible to @plan.MaxAgeEligible
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-cash-coin text-secondary me-2"></i> Deductible: @plan.DeductibleAmount.ToString("C")
+                                </li>
+                                <li>
+                                    <i class="bi bi-pie-chart text-secondary me-2"></i> Co-Pay: @plan.CoPayPercentage.ToString("0.##")%
+                                </li>
+                            </ul>
+
+                            <div class="mt-auto pt-3 border-top d-grid">
+                                <button class="btn btn-outline-primary" @onclick="() => ViewDetails(plan.PolicyPlanId)">
+                                    View Details & Purchase
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<PolicyPlanDTO> _policies = new();
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPoliciesAsync();
+    }
+
+    private async Task LoadPoliciesAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            var response = await PolicyService.GetLatestPolicyPlansAsync(onlyActive: true);
+            if (response != null && response.Success)
+            {
+                _policies = response.Data?.ToList() ?? new List<PolicyPlanDTO>();
+            }
+        }
+        catch
+        {
+            // Handle error silently or show a toast
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void ViewDetails(string id)
+    {
+        Navigation.NavigateTo($"/insuree/policies/{id}");
+    }
+}

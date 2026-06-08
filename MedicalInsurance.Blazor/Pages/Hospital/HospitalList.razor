@@ -1,0 +1,115 @@
+@page "/hospitals"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@inject HospitalService HospitalService
+@inject NavigationManager NavigationManager
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "InsuranceAdmin")]
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Network Hospitals Management</h2>
+        <button class="btn btn-primary" @onclick="NavigateToCreate">
+            <i class="bi bi-plus-circle me-2"></i> Register Network Hospital
+        </button>
+    </div>
+
+    @if (hospitals == null)
+    {
+        <div class="d-flex justify-content-center mt-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!hospitals.Any())
+    {
+        <div class="alert alert-info">No hospitals found.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Registration No.</th>
+                                <th>Contact</th>
+                                <th>City</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var hospital in hospitals)
+                            {
+                                <tr>
+                                    <td>@hospital.HospitalCode</td>
+                                    <td>
+                                        <strong>@hospital.HospitalName</strong>
+                                        <span class="badge bg-primary ms-2"><i class="bi bi-diagram-3-fill me-1"></i> Network</span>
+                                    </td>
+                                    <td>@hospital.RegistrationNumber</td>
+                                    <td>
+                                        <div>@hospital.ContactPerson</div>
+                                        <div class="small text-muted">@hospital.PhoneNumber</div>
+                                    </td>
+                                    <td>@hospital.City, @hospital.State</td>
+                                    <td>
+                                        @if (hospital.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-info me-1" @onclick="() => NavigateToDetails(hospital.HospitalId)">
+                                            Details
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => NavigateToUsers(hospital.HospitalId)">
+                                            Users
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<HospitalResponseDTO>? hospitals;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadHospitals();
+    }
+
+    private async Task LoadHospitals()
+    {
+        hospitals = await HospitalService.GetAllHospitalsAsync();
+    }
+
+    private void NavigateToCreate()
+    {
+        NavigationManager.NavigateTo("/hospitals/create");
+    }
+
+    private void NavigateToDetails(int id)
+    {
+        NavigationManager.NavigateTo($"/hospitals/details/{id}");
+    }
+
+    private void NavigateToUsers(int id)
+    {
+        NavigationManager.NavigateTo($"/hospitals/{id}/users");
+    }
+}

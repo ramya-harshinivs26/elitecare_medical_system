@@ -1,0 +1,235 @@
+@page "/settlement/process"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Application.DTOs.Settlement
+@using MedicalInsurance.Blazor.Services
+@using System.Net.Http.Json
+@inject SettlementApiClientService SettlementService
+@inject NavigationManager NavigationManager
+@inject HttpClient Http
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Finance,InsuranceAdmin")]
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Process Settlement</h2>
+                <button class="btn btn-outline-secondary" @onclick="GoBack">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </button>
+            </div>
+
+            @if (showSuccess)
+            {
+                <div class="alert alert-success shadow-sm" role="alert">
+                    <h4 class="alert-heading"><i class="bi bi-check-circle-fill me-2"></i>Settlement Successful!</h4>
+                    <p>The settlement has been processed successfully.</p>
+                    <hr>
+                    <p class="mb-0 fw-bold">Settlement #: @successDto?.SettlementNumber</p>
+                    <p class="mb-0">Claim #: @successDto?.ClaimNumber</p>
+                    <p class="mb-0">Amount: @successDto?.SettlementAmount.ToString("C")</p>
+                    <div class="mt-3">
+                        <button class="btn btn-success" @onclick="ResetForm">Process Another</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger shadow-sm alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> @errorMessage
+                        <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+                    </div>
+                }
+
+                <!-- Approved Claims Pending Settlement -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white pt-4 pb-3">
+                        <h5 class="mb-0"><i class="bi bi-card-checklist me-2"></i>Approved Claims Pending Settlement</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (isLoadingClaims)
+                        {
+                            <div class="text-center p-4">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                        }
+                        else if (approvedClaims == null || !approvedClaims.Any())
+                        {
+                            <div class="p-4 text-center text-muted">
+                                <i class="bi bi-check-circle fs-2 d-block mb-2"></i>
+                                <p class="mb-0">All approved claims have been processed or none are available.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Claim #</th>
+                                            <th>Date</th>
+                                            <th>Hospital</th>
+                                            <th>Requested Amount</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var claim in approvedClaims)
+                                        {
+                                            <tr>
+                                                <td><span class="badge bg-secondary">@claim.ClaimNumber</span></td>
+                                                <td>@claim.ClaimDate.ToShortDateString()</td>
+                                                <td>@claim.HospitalName</td>
+                                                <td class="fw-bold">@claim.ClaimAmount.ToString("C")</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-primary" @onclick="() => SelectClaimForSettlement(claim)">
+                                                        <i class="bi bi-arrow-down-circle me-1"></i> Settle
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white pt-4 pb-3">
+                        <h5 class="mb-0"><i class="bi bi-bank me-2"></i>Initiate Manual Settlement</h5>
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="dto" OnValidSubmit="ProcessSettlementAsync">
+                            <DataAnnotationsValidator />
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Claim Number <span class="text-danger">*</span></label>
+                                <InputText @bind-Value="dto.ClaimNumber" class="form-control form-control-lg" placeholder="e.g. CLM-10023" />
+                                <ValidationMessage For="@(() => dto.ClaimNumber)" class="text-danger" />
+                                <div class="form-text">The claim must be in 'Approved' status to process a settlement.</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Settlement Amount (₹) <span class="text-danger">*</span></label>
+                                <InputNumber @bind-Value="dto.SettlementAmount" class="form-control" placeholder="e.g. 5000" />
+                                <ValidationMessage For="@(() => dto.SettlementAmount)" class="text-danger" />
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Transaction Reference <span class="text-danger">*</span></label>
+                                <InputText @bind-Value="dto.TransactionReference" class="form-control" placeholder="e.g. TRN-XYZ-987654" />
+                                <ValidationMessage For="@(() => dto.TransactionReference)" class="text-danger" />
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Remarks</label>
+                                <InputTextArea @bind-Value="dto.Remarks" class="form-control" rows="3" placeholder="Optional notes about this settlement..." />
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg" disabled="@isProcessing">
+                                    @if (isProcessing)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Processing...</span>
+                                    }
+                                    else
+                                    {
+                                        <span><i class="bi bi-shield-check me-2"></i>Process Settlement</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private ProcessSettlementDTO dto = new();
+    private bool isProcessing = false;
+    private string? errorMessage;
+    private bool showSuccess = false;
+    private SettlementResponseDTO? successDto;
+
+    private List<ClaimResponseDTO>? approvedClaims;
+    private bool isLoadingClaims = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadApprovedClaimsAsync();
+    }
+
+    private async Task LoadApprovedClaimsAsync()
+    {
+        isLoadingClaims = true;
+        try
+        {
+            var response = await Http.GetFromJsonAsync<ApiResponse<IReadOnlyList<ClaimResponseDTO>>>("api/claims/approved");
+            if (response != null && response.Success && response.Data != null)
+            {
+                // We shouldn't show claims that have already been processed in the Process Settlement page.
+                // Assuming "Approved" status implies it's ready for settlement. 
+                // Once settled, it will remain "Approved" or might change to "Settled" depending on implementation.
+                approvedClaims = response.Data.ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading approved claims: {ex.Message}");
+        }
+        finally
+        {
+            isLoadingClaims = false;
+        }
+    }
+
+    private void SelectClaimForSettlement(ClaimResponseDTO claim)
+    {
+        dto.ClaimNumber = claim.ClaimNumber;
+        dto.SettlementAmount = claim.ClaimAmount; // Default to claim amount, user can edit
+        dto.TransactionReference = $"TRN-{DateTime.Now:yyyyMMddHHmmss}";
+        errorMessage = null;
+        showSuccess = false;
+    }
+
+    private async Task ProcessSettlementAsync()
+    {
+        isProcessing = true;
+        errorMessage = null;
+        StateHasChanged();
+
+        var response = await SettlementService.ProcessSettlementAsync(dto);
+
+        if (response.Success)
+        {
+            showSuccess = true;
+            successDto = response.Data;
+            await LoadApprovedClaimsAsync(); // Refresh list to remove settled claim if status changes
+        }
+        else
+        {
+            errorMessage = response.Message ?? "Failed to process the settlement. Please check the claim number and try again.";
+        }
+
+        isProcessing = false;
+        StateHasChanged();
+    }
+
+    private void ResetForm()
+    {
+        dto = new ProcessSettlementDTO();
+        showSuccess = false;
+        successDto = null;
+        errorMessage = null;
+    }
+
+    private void GoBack()
+    {
+        NavigationManager.NavigateTo("/reporting/dashboard");
+    }
+}

@@ -1,0 +1,231 @@
+@page "/hospital/queries"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "HospitalAdmin,Hospital")]
+@using MedicalInsurance.Application.DTO
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject AuthenticationStateProvider AuthStateProvider
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Respond Queries</h2>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Pending Queries</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (isLoading)
+            {
+                <div class="text-center p-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+            }
+            else if (queries == null || !queries.Any())
+            {
+                <div class="p-4 text-center text-muted">
+                    <i class="bi bi-check-circle fs-2 mb-2 d-block text-success"></i>
+                    <p>All caught up!</p>
+                    <p>You have no pending queries from the reviewers.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Claim #</th>
+                                <th>Amount</th>
+                                <th>Query Text</th>
+                                <th>Raised Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var query in queries)
+                            {
+                                <tr>
+                                    <td><span class="badge bg-dark">@query.ClaimNumber</span></td>
+                                    <td class="fw-bold">@query.ClaimAmount.ToString("C")</td>
+                                    <td class="text-danger">@query.QueryText</td>
+                                    <td>@query.QueryRaisedDate.ToString("g")</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary" @onclick="() => OpenRespondModal(query)">
+                                            <i class="bi bi-reply-fill me-1"></i> Respond
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Respond Modal -->
+@if (showRespondModal && selectedQuery != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Respond to Query: @selectedQuery.ClaimNumber</h5>
+                    <button type="button" class="btn-close" @onclick="CloseRespondModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <strong>Reviewer's Query:</strong><br />
+                        @selectedQuery.QueryText
+                    </div>
+                    <EditForm Model="@respondDto" OnValidSubmit="SubmitResponse">
+                        <DataAnnotationsValidator />
+                        <div class="mb-3">
+                            <label class="form-label">Your Response</label>
+                            <InputTextArea @bind-Value="respondDto.ResponseText" class="form-control" rows="4" placeholder="Type your response here..." required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Upload Supporting Document (Optional)</label>
+                            <InputFile OnChange="HandleFileSelected" class="form-control" />
+                        </div>
+                        @if (!string.IsNullOrEmpty(uploadError))
+                        {
+                            <div class="alert alert-danger small mb-3">@uploadError</div>
+                        }
+                        <button type="submit" class="btn btn-primary w-100" disabled="@isSubmittingResponse">
+                            @if (isSubmittingResponse)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                <span>Submitting...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-send me-1"></i> <span>Send Response</span>
+                            }
+                        </button>
+                    </EditForm>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CloseRespondModal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool isLoading = true;
+    private List<PendingClaimQueryDTO>? queries;
+
+    // Modal state
+    private bool showRespondModal = false;
+    private PendingClaimQueryDTO? selectedQuery;
+    private RespondClaimQueryDTO respondDto = new();
+    private IBrowserFile? selectedFile;
+    private bool isSubmittingResponse = false;
+    private string? uploadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPendingQueriesAsync();
+    }
+
+    private async Task LoadPendingQueriesAsync()
+    {
+        isLoading = true;
+        try
+        {
+            queries = await Http.GetFromJsonAsync<List<PendingClaimQueryDTO>>("api/claim-query/my-pending-queries");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading pending queries: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OpenRespondModal(PendingClaimQueryDTO query)
+    {
+        selectedQuery = query;
+        respondDto = new RespondClaimQueryDTO { ClaimQueryId = query.ClaimQueryId };
+        showRespondModal = true;
+        uploadError = null;
+        selectedFile = null;
+    }
+
+    private void CloseRespondModal()
+    {
+        showRespondModal = false;
+        selectedQuery = null;
+    }
+
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        uploadError = null;
+    }
+
+    private async Task SubmitResponse()
+    {
+        if (string.IsNullOrWhiteSpace(respondDto.ResponseText) || selectedQuery == null) return;
+
+        isSubmittingResponse = true;
+        uploadError = null;
+        StateHasChanged();
+
+        try
+        {
+            // 1. Upload document if selected
+            if (selectedFile != null)
+            {
+                using var content = new MultipartFormDataContent();
+                
+                var fileContent = new StreamContent(selectedFile.OpenReadStream(10 * 1024 * 1024)); // 10MB limit
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(selectedFile.ContentType);
+                
+                content.Add(fileContent, "File", selectedFile.Name);
+                content.Add(new StringContent(selectedQuery.ClaimNumber), "ClaimNumber");
+                content.Add(new StringContent("QueryResponseDocument"), "DocumentType");
+
+                var uploadResponse = await Http.PostAsync("api/claim-documents/upload", content);
+                if (!uploadResponse.IsSuccessStatusCode)
+                {
+                    uploadError = "Failed to upload document.";
+                    isSubmittingResponse = false;
+                    return;
+                }
+            }
+
+            // 2. Submit the text response
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            respondDto.RespondedByUserId = authState.User.Identity?.Name ?? "hospital_user";
+
+            var response = await Http.PostAsJsonAsync("api/claim-query/respond", respondDto);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                CloseRespondModal();
+                await LoadPendingQueriesAsync();
+            }
+            else
+            {
+                uploadError = "Failed to submit response text.";
+            }
+        }
+        catch (Exception ex)
+        {
+            uploadError = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmittingResponse = false;
+            StateHasChanged();
+        }
+    }
+}

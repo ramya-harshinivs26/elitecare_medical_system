@@ -1,0 +1,129 @@
+@page "/hospitals/details/{id:int}"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@inject HospitalService HospitalService
+@inject NavigationManager NavigationManager
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "InsuranceAdmin")]
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Hospital Details</h2>
+        <button class="btn btn-outline-secondary" @onclick="NavigateBack">
+            <i class="bi bi-arrow-left me-2"></i> Back to List
+        </button>
+    </div>
+
+    @if (hospital == null)
+    {
+        <div class="d-flex justify-content-center mt-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Basic Information</h5>
+                        @if (hospital.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Inactive</span>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <dl class="row">
+                            <dt class="col-sm-4">Hospital Name</dt>
+                            <dd class="col-sm-8">@hospital.HospitalName</dd>
+
+                            <dt class="col-sm-4">Hospital Code</dt>
+                            <dd class="col-sm-8">@hospital.HospitalCode</dd>
+
+                            <dt class="col-sm-4">Registration No.</dt>
+                            <dd class="col-sm-8">@hospital.RegistrationNumber</dd>
+
+                            <dt class="col-sm-4">Date Registered</dt>
+                            <dd class="col-sm-8">@hospital.CreatedDate.ToString("MMMM dd, yyyy")</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Contact Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <dl class="row">
+                            <dt class="col-sm-4">Contact Person</dt>
+                            <dd class="col-sm-8">@hospital.ContactPerson</dd>
+
+                            <dt class="col-sm-4">Email</dt>
+                            <dd class="col-sm-8"><a href="mailto:@hospital.Email">@hospital.Email</a></dd>
+
+                            <dt class="col-sm-4">Phone Number</dt>
+                            <dd class="col-sm-8">@hospital.PhoneNumber</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Address Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <address class="mb-0">
+                            @hospital.AddressLine1<br />
+                            @if (!string.IsNullOrWhiteSpace(hospital.AddressLine2))
+                            {
+                                @hospital.AddressLine2<br />
+                            }
+                            @hospital.City, @hospital.State @hospital.PostalCode<br />
+                            @hospital.Country
+                        </address>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body text-center">
+                        <i class="bi bi-people text-primary" style="font-size: 3rem;"></i>
+                        <h5 class="card-title mt-3">User Management</h5>
+                        <p class="card-text text-muted">Manage access for staff members at this hospital.</p>
+                        <button class="btn btn-primary w-100" @onclick="NavigateToUsers">
+                            Manage Users
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private HospitalResponseDTO? hospital;
+
+    protected override async Task OnInitializedAsync()
+    {
+        hospital = await HospitalService.GetHospitalByIdAsync(Id);
+    }
+
+    private void NavigateBack()
+    {
+        NavigationManager.NavigateTo("/hospitals");
+    }
+
+    private void NavigateToUsers()
+    {
+        NavigationManager.NavigateTo($"/hospitals/{Id}/users");
+    }
+}

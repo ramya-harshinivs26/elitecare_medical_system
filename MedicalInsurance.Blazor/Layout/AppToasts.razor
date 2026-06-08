@@ -1,0 +1,76 @@
+@using MedicalInsurance.Blazor.Services
+@inject ToastService ToastService
+@implements IDisposable
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100">
+    @foreach (var toast in toasts)
+    {
+        <div class="toast show align-items-center text-white @GetBackgroundClass(toast.Level) border-0 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-bold">
+                    @GetIcon(toast.Level) @toast.Message
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" @onclick="() => RemoveToast(toast)" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<ToastInstance> toasts = new List<ToastInstance>();
+
+    protected override void OnInitialized()
+    {
+        ToastService.OnShow += ShowToast;
+    }
+
+    private async void ShowToast(string message, ToastLevel level)
+    {
+        var toast = new ToastInstance { Message = message, Level = level, Id = Guid.NewGuid() };
+        toasts.Add(toast);
+        InvokeAsync(StateHasChanged);
+
+        // Auto close after 5 seconds
+        await Task.Delay(5000);
+        RemoveToast(toast);
+    }
+
+    private void RemoveToast(ToastInstance toast)
+    {
+        if (toasts.Contains(toast))
+        {
+            toasts.Remove(toast);
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        ToastService.OnShow -= ShowToast;
+    }
+
+    private string GetBackgroundClass(ToastLevel level) => level switch
+    {
+        ToastLevel.Success => "bg-success",
+        ToastLevel.Error => "bg-danger",
+        ToastLevel.Info => "bg-info text-dark",
+        ToastLevel.Warning => "bg-warning text-dark",
+        _ => "bg-primary"
+    };
+
+    private string GetIcon(ToastLevel level) => level switch
+    {
+        ToastLevel.Success => "✓",
+        ToastLevel.Error => "❌",
+        ToastLevel.Info => "ℹ️",
+        ToastLevel.Warning => "⚠️",
+        _ => "🔔"
+    };
+
+    private class ToastInstance
+    {
+        public Guid Id { get; set; }
+        public string Message { get; set; } = string.Empty;
+        public ToastLevel Level { get; set; }
+    }
+}

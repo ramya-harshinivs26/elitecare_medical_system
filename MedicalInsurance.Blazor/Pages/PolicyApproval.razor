@@ -1,0 +1,167 @@
+@page "/policy-approval"
+@using Microsoft.AspNetCore.Components.Authorization
+@using MedicalInsurance.Application.DTO
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject MedicalInsurance.Blazor.Services.ToastService ToastService
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "InsuranceAdmin")]
+
+<PageTitle>Policy Approval - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">Policy Approval Queue</h1>
+            <p class="text-muted-custom">Review and approve customer policies that are pending authorization.</p>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading pending policies...</p>
+        </div>
+    }
+    else
+    {
+        <div class="custom-card shadow-lg">
+            <div class="card-header bg-white border-bottom p-4">
+                <h5 class="mb-0 fw-bold">Pending Policies</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Policy Number</th>
+                                <th>Insuree Number</th>
+                                <th>Requested Start Date</th>
+                                <th>Coverage Amount</th>
+                                <th>Status</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (pendingPolicies.Any())
+                            {
+                                @foreach (var policy in pendingPolicies)
+                                {
+                                    <tr>
+                                        <td class="ps-4 fw-bold text-primary">@policy.PolicyNumber</td>
+                                        <td>@policy.InsureeNumber</td>
+                                        <td>@policy.PolicyStartDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="fw-bold">₹@policy.CoverageAmount.ToString("N0")</td>
+                                        <td>
+                                            <span class="badge bg-warning-custom text-dark">Pending Approval</span>
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            <button class="btn-custom btn-success-custom btn-sm" @onclick="() => ApprovePolicy(policy.PolicyNumber)" disabled="@isApproving">
+                                                @if (isApproving && currentProcessingPolicy == policy.PolicyNumber)
+                                                {
+                                                    <span class="spinner-border spinner-border-sm me-1"></span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                }
+                                                Approve
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="bi bi-shield-check display-4 d-block mb-3"></i>
+                                        <h5 class="fw-bold">No pending policies</h5>
+                                        <p>All purchased policies have been processed.</p>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isApproving = false;
+    private string currentProcessingPolicy = string.Empty;
+
+    private List<CustomerPolicyResponseDTO> pendingPolicies = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPendingPolicies();
+    }
+
+    private async Task LoadPendingPolicies()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetAsync("api/CustomerPolicy/Pending");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<List<CustomerPolicyResponseDTO>>>();
+                if (apiResult != null && apiResult.Success && apiResult.Data != null)
+                {
+                    pendingPolicies = apiResult.Data;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error loading pending policies: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ApprovePolicy(string policyNumber)
+    {
+        isApproving = true;
+        currentProcessingPolicy = policyNumber;
+
+        try
+        {
+            var response = await Http.PutAsync($"api/CustomerPolicy/{policyNumber}/approve", null);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<CustomerPolicyResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    ToastService.ShowSuccess($"Policy {policyNumber} has been successfully approved and activated.");
+                    pendingPolicies.RemoveAll(p => p.PolicyNumber == policyNumber);
+                }
+                else
+                {
+                    ToastService.ShowError(apiResult?.Message ?? "Failed to approve policy.");
+                }
+            }
+            else
+            {
+                ToastService.ShowError($"Failed to approve policy. Status Code: {response.StatusCode}");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Communication error: {ex.Message}");
+        }
+        finally
+        {
+            isApproving = false;
+            currentProcessingPolicy = string.Empty;
+        }
+    }
+}

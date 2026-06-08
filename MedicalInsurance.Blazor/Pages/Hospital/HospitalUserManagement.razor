@@ -1,0 +1,296 @@
+@page "/hospitals/{id:int}/users"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@inject HospitalService HospitalService
+@inject NavigationManager NavigationManager
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "InsuranceAdmin")]
+
+<div class="container mt-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">
+                <i class="bi bi-people-fill me-2 text-primary"></i>Hospital Users
+            </h3>
+            @if (hospital != null)
+            {
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge bg-primary fs-6 font-monospace">@hospital.HospitalCode</span>
+                    <span class="text-muted fw-semibold">@hospital.HospitalName</span>
+                </div>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" @onclick="NavigateBack">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </button>
+            <button class="btn btn-primary" @onclick="ToggleCreateForm">
+                <i class="bi bi-person-plus-fill me-1"></i>@(showCreateForm ? "Cancel" : "Add User")
+            </button>
+        </div>
+    </div>
+
+    <!-- Create User Form -->
+    @if (showCreateForm)
+    {
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Create New Hospital User</h5>
+            </div>
+            <div class="card-body">
+
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>@errorMessage</span>
+                    </div>
+                }
+
+                <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>
+                        This user will be able to <strong>log in and create claims</strong> on behalf of <strong>@hospital?.HospitalName</strong>.
+                        Fields marked <span class="text-danger">*</span> are required.
+                    </span>
+                </div>
+
+                <EditForm Model="@newUserModel" OnValidSubmit="HandleCreateUser">
+                    <DataAnnotationsValidator />
+
+                    <!-- Name Row -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                First Name <span class="text-danger">*</span>
+                            </label>
+                            <InputText @bind-Value="newUserModel.FirstName" class="form-control" placeholder="First Name" />
+                            <ValidationMessage For="@(() => newUserModel.FirstName)" class="text-danger small mt-1" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                Last Name <span class="text-danger">*</span>
+                            </label>
+                            <InputText @bind-Value="newUserModel.LastName" class="form-control" placeholder="Last Name" />
+                            <ValidationMessage For="@(() => newUserModel.LastName)" class="text-danger small mt-1" />
+                        </div>
+                    </div>
+
+                    <!-- Email & Phone Row -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                Email (Login Username) <span class="text-danger">*</span>
+                            </label>
+                            <InputText @bind-Value="newUserModel.Email" type="email" class="form-control" placeholder="user@hospital.com" />
+                            <ValidationMessage For="@(() => newUserModel.Email)" class="text-danger small mt-1" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                Phone Number <span class="text-danger">*</span>
+                            </label>
+                            <InputText @bind-Value="newUserModel.PhoneNumber" class="form-control" placeholder="+91XXXXXXXXXX" />
+                            <ValidationMessage For="@(() => newUserModel.PhoneNumber)" class="text-danger small mt-1" />
+                        </div>
+                    </div>
+
+                    <!-- Designation & Password Row -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                Designation <span class="text-danger">*</span>
+                            </label>
+                            <InputText @bind-Value="newUserModel.Designation" class="form-control" placeholder="e.g. Claims Officer, Manager" />
+                            <ValidationMessage For="@(() => newUserModel.Designation)" class="text-danger small mt-1" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">
+                                Password <span class="text-danger">*</span>
+                            </label>
+                            <InputText @bind-Value="newUserModel.Password" type="password" class="form-control" placeholder="Min 8 chars, upper, lower, digit, special" />
+                            <div class="form-text">
+                                <i class="bi bi-shield-lock me-1"></i>
+                                Must have: uppercase, lowercase, number &amp; special character (min 8 chars).
+                            </div>
+                            <ValidationMessage For="@(() => newUserModel.Password)" class="text-danger small mt-1" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="ToggleCreateForm">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span>Creating...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-person-check-fill me-2"></i>
+                                <span>Create User</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    }
+
+    <!-- Success message after user creation -->
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
+            <i class="bi bi-check-circle-fill fs-5"></i>
+            <div>
+                <strong>User created successfully!</strong> @successMessage
+            </div>
+        </div>
+    }
+
+    <!-- Users Table -->
+    @if (users == null)
+    {
+        <div class="d-flex justify-content-center mt-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (!users.Any())
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-people fs-1 text-muted"></i>
+                <p class="mt-3 text-muted">No users registered for this hospital yet.</p>
+                <button class="btn btn-primary mt-2" @onclick="ToggleCreateForm">
+                    <i class="bi bi-person-plus-fill me-2"></i>Add First User
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Registered Users</span>
+                <span class="badge bg-secondary">@users.Count user(s)</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Email (Login)</th>
+                                <th>Phone</th>
+                                <th>Designation</th>
+                                <th>Status</th>
+                                <th>Added On</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in users)
+                            {
+                                <tr>
+                                    <td>
+                                        <i class="bi bi-person-circle me-1 text-muted"></i>
+                                        <strong>@user.FirstName @user.LastName</strong>
+                                    </td>
+                                    <td>@user.Email</td>
+                                    <td>@user.PhoneNumber</td>
+                                    <td><span class="badge bg-light text-dark border">@user.Designation</span></td>
+                                    <td>
+                                        @if (user.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>@user.CreatedDate.ToString("MMM dd, yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private HospitalResponseDTO? hospital;
+    private List<HospitalUserResponseDTO>? users;
+
+    private bool showCreateForm = false;
+    private bool isSubmitting = false;
+    private string? errorMessage;
+    private string? successMessage;
+    private CreateHospitalUserDTO newUserModel = new CreateHospitalUserDTO();
+
+    protected override async Task OnInitializedAsync()
+    {
+        newUserModel.HospitalId = Id;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        hospital = await HospitalService.GetHospitalByIdAsync(Id);
+        users = await HospitalService.GetUsersByHospitalIdAsync(Id);
+    }
+
+    private void ToggleCreateForm()
+    {
+        showCreateForm = !showCreateForm;
+        if (showCreateForm)
+        {
+            newUserModel = new CreateHospitalUserDTO { HospitalId = Id };
+            errorMessage = null;
+            successMessage = null;
+        }
+    }
+
+    private async Task HandleCreateUser()
+    {
+        isSubmitting = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            var result = await HospitalService.CreateHospitalUserAsync(Id, newUserModel);
+            if (result != null)
+            {
+                showCreateForm = false;
+                successMessage = $"{result.FirstName} {result.LastName} ({result.Email}) can now log in and create claims.";
+                await LoadData();
+            }
+            else
+            {
+                errorMessage = "Failed to create user. Please ensure the email is unique and password meets complexity requirements.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void NavigateBack()
+    {
+        NavigationManager.NavigateTo("/hospitals");
+    }
+}

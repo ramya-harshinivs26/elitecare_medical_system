@@ -1,0 +1,735 @@
+@page "/create-claim"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject MedicalInsurance.Blazor.Services.ToastService ToastService
+@inject Microsoft.Extensions.Localization.IStringLocalizer<MedicalInsurance.Blazor.SharedResource> Loc
+
+<PageTitle>@Loc["ClaimCreation.Title"] - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">@Loc["ClaimCreation.Title"]</h1>
+            <p class="text-muted-custom">@Loc["ClaimCreation.Subtitle"]</p>
+        </div>
+        <div class="glass-pill px-3 py-2">
+            <span class="pulse-indicator"></span>
+            <span class="text-small">System Connected</span>
+        </div>
+    </div>
+
+    <!-- Alert Banner -->
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <div class="alert @(alertIsSuccess ? "alert-success-custom" : "alert-danger-custom") alert-dismissible fade show mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <span class="alert-icon mr-2">@(alertIsSuccess ? "✓" : "⚠")</span>
+                <div>@alertMessage</div>
+            </div>
+            <button type="button" class="btn-close-custom" @onclick="ClearAlert">×</button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Left Column: Step Forms -->
+        <div class="col-lg-8">
+            <!-- Step 1: Policy Search & Validation -->
+            <div class="custom-card shadow-lg p-4 mb-4">
+                <h5 class="fw-bold mb-3"><span class="step-badge">1</span> @Loc["ClaimCreation.Step1"]</h5>
+                
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                        <label class="form-label-custom">Policy Number or Insuree Number</label>
+                        <input type="text" @bind="policyNumberSearch" class="form-control-custom" placeholder="e.g. POL-... or INS-..." disabled="@isPolicyLoaded" id="txt-policy-search" />
+                    </div>
+                    <div class="col-md-4">
+                        @if (!isPolicyLoaded)
+                        {
+                            <button type="button" class="btn-custom btn-primary-custom w-100 py-2" @onclick="LoadPolicy" disabled="@isSearchingPolicy">
+                                @if (isSearchingPolicy)
+                                {
+                                    <span class="spinner-border spinner-border-sm mr-2"></span>
+                                    <span>Searching...</span>
+                                }
+                                else
+                                {
+                                    <span>Validate Policy</span>
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn-custom btn-secondary-custom w-100 py-2" @onclick="ResetPolicy">
+                                Change Policy
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                @if (isPolicyLoaded && loadedPolicy != null)
+                {
+                    <div class="mt-4 p-4 glass-panel border rounded-custom fade-in">
+                        <h6 class="fw-bold border-bottom pb-2 mb-3">🛡 Policy Status & Eligibility Checklist</h6>
+                        
+                        <div class="eligibility-grid">
+                            <!-- Rule 1: Customer Policy Exists -->
+                            <div class="d-flex align-items-center mb-2 justify-content-between">
+                                <span>1. Customer Policy Found in System</span>
+                                <span class="badge bg-success-custom">Passed</span>
+                            </div>
+
+                            <!-- Rule 2: Policy Active -->
+                            <div class="d-flex align-items-center mb-2 justify-content-between">
+                                <span>2. Policy Status (Active)</span>
+                                @if (loadedPolicy.PolicyStatus == PolicyStatus.Active.ToString())
+                                {
+                                    <span class="badge bg-success-custom">Passed (@loadedPolicy.PolicyStatus)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-custom">Failed (Status: @loadedPolicy.PolicyStatus)</span>
+                                }
+                            </div>
+
+                            <!-- Rule 3: Premium Paid -->
+                            <div class="d-flex align-items-center mb-2 justify-content-between">
+                                <span>3. Premium Payment Verified</span>
+                                @if (loadedPolicy.IsPremiumPaid)
+                                {
+                                    <span class="badge bg-success-custom">Passed (Paid)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-custom">Failed (Unpaid)</span>
+                                }
+                            </div>
+
+                            <!-- Rule 4: Waiting Period Completed -->
+                            <div class="d-flex align-items-center mb-2 justify-content-between">
+                                <span>4. Waiting Period Elapsed</span>
+                                @if (loadedPolicy.WaitingPeriodEndDate <= DateTime.UtcNow)
+                                {
+                                    <span class="badge bg-success-custom">Passed (Ended: @loadedPolicy.WaitingPeriodEndDate.ToString("yyyy-MM-dd"))</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-custom">Failed (Active till: @loadedPolicy.WaitingPeriodEndDate.ToString("yyyy-MM-dd"))</span>
+                                }
+                            </div>
+
+                            <!-- Rule 5: Coverage Available -->
+                            <div class="d-flex align-items-center mb-2 justify-content-between">
+                                <span>5. Coverage Availability</span>
+                                @if (loadedPolicy.RemainingCoverageAmount > 0)
+                                {
+                                    <span class="badge bg-success-custom">Passed (Remaining: ₹@loadedPolicy.RemainingCoverageAmount.ToString("N2"))</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-custom">Failed (Exhausted: ₹0.00)</span>
+                                }
+                            </div>
+                        </div>
+
+                        @if (isEligibleForClaim)
+                        {
+                            <div class="alert alert-success-custom mt-3 mb-0 text-small">
+                                ✓ Insuree is eligible for filing this claim. You can proceed to fill claim details.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger-custom mt-3 mb-0 text-small">
+                                ⚠ Insuree is ineligible for filing claims against this policy due to failed validation checks above.
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Step 2: Create Claim Draft -->
+            @if (isPolicyLoaded && isEligibleForClaim && string.IsNullOrEmpty(createdClaimNumber))
+            {
+                <div class="custom-card shadow-lg p-4 mb-4 fade-in">
+                    <h5 class="fw-bold mb-3"><span class="step-badge">2</span> Enter Medical Claim Details</h5>
+                    
+                    <EditForm Model="@claimModel" OnValidSubmit="HandleCreateDraft">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger mb-3" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Hospital Name</label>
+                                <InputText @bind-Value="claimModel.HospitalName" class="form-control-custom" placeholder="e.g. Apollo Hospital" id="txt-hospital-name" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Hospital Code</label>
+                                <InputText @bind-Value="claimModel.HospitalCode" class="form-control-custom" placeholder="e.g. HOSP-2026-000001" id="txt-hospital-reg" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Admission Date</label>
+                                <InputDate @bind-Value="claimModel.AdmissionDate" class="form-control-custom" id="txt-admission-date" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Discharge Date</label>
+                                <InputDate @bind-Value="claimModel.DischargeDate" class="form-control-custom" id="txt-discharge-date" />
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label-custom required">Diagnosis Details</label>
+                                <InputTextArea @bind-Value="claimModel.Diagnosis" class="form-control-custom" placeholder="Detailed diagnostics details..." id="txt-diagnosis" rows="2" />
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label-custom required">Treatment & Care Details</label>
+                                <InputTextArea @bind-Value="claimModel.TreatmentDescription" class="form-control-custom" placeholder="Description of procedure or medications..." id="txt-treatment" rows="2" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label-custom required">Claim Amount (₹)</label>
+                                <InputNumber @bind-Value="claimModel.ClaimAmount" class="form-control-custom" placeholder="Enter claim amount" id="txt-claim-amount" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label-custom required">Claim Type</label>
+                                <InputSelect @bind-Value="claimModel.ClaimType" class="form-select-custom" id="sel-claim-type">
+                                    @foreach (var type in Enum.GetValues<ClaimType>())
+                                    {
+                                        <option value="@type">@type</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label-custom">Claim Remarks</label>
+                                <InputText @bind-Value="claimModel.Remarks" class="form-control-custom" placeholder="e.g. Ward charges extra" id="txt-remarks" />
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                            <button type="submit" class="btn-custom btn-primary-custom py-2" disabled="@isSubmittingClaim">
+                                @if (isSubmittingClaim)
+                                {
+                                    <span class="spinner-border spinner-border-sm mr-2"></span>
+                                    <span>Saving Claim...</span>
+                                }
+                                else
+                                {
+                                    <span>Create Claim Draft</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            }
+
+            <!-- Step 3: Document Uploads & Submission -->
+            @if (!string.IsNullOrEmpty(createdClaimNumber))
+            {
+                <div class="custom-card shadow-lg p-4 mb-4 fade-in">
+                    <h5 class="fw-bold mb-3"><span class="step-badge">3</span> Upload Supporting Documents</h5>
+                    <p class="text-muted-custom text-small">Upload supporting bills, discharge summaries, and medical reports to process claim. Uploaded file types must be PDF, JPG, JPEG or PNG.</p>
+
+                    <!-- Upload Form -->
+                    <div class="p-3 mb-4 glass-panel border rounded-custom">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label-custom required">Document Category</label>
+                                <select @bind="selectedDocType" class="form-select-custom">
+                                    <option value="">Select Document Category</option>
+                                    @foreach (var type in Enum.GetValues<DocumentType>())
+                                    {
+                                        <option value="@type">@type</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label-custom required">Select File</label>
+                                <InputFile OnChange="OnInputFileChange" class="form-control-custom py-1" />
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" class="btn-custom btn-primary-custom w-100 py-2" @onclick="UploadFile" disabled="@(isUploadingFile || selectedDocType == 0 || selectedFile == null)">
+                                    @if (isUploadingFile)
+                                    {
+                                        <span class="spinner-border spinner-border-sm"></span>
+                                    }
+                                    else
+                                    {
+                                        <span>Upload</span>
+                                    }
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Uploaded Documents List -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold mb-3">📎 Uploaded Files</h6>
+                        @if (uploadedDocuments.Count == 0)
+                        {
+                            <div class="text-center py-4 text-muted border border-dashed rounded-custom">
+                                <p class="m-0 text-small">No files uploaded yet. You must upload at least one document (e.g. Discharge Summary or Hospital Bill).</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="list-group">
+                                @foreach (var doc in uploadedDocuments)
+                                {
+                                    <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-3 border rounded-custom mb-2">
+                                        <div>
+                                            <span class="fw-bold">@doc.OriginalFileName</span>
+                                            <span class="badge bg-secondary-custom ms-2">@doc.DocumentType</span>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <span class="text-small text-success">✓ Uploaded</span>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteDocument(doc)" disabled="@isSubmittingClaim">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <button type="button" class="btn-custom btn-secondary-custom py-2 px-4 shadow" @onclick="GoBackToDraft" disabled="@isSubmittingClaim">
+                            Back
+                        </button>
+                        
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-muted-custom">Draft: <span class="fw-bold">@createdClaimNumber</span></span>
+                            
+                            <button type="button" class="btn-custom btn-primary-custom py-2 px-4 shadow" @onclick="SubmitClaim" disabled="@(isSubmittingClaim || uploadedDocuments.Count == 0)">
+                                @if (isSubmittingClaim)
+                                {
+                                    <span class="spinner-border spinner-border-sm mr-2"></span>
+                                    <span>Submitting...</span>
+                                }
+                                else
+                                {
+                                    <span>🚀 Submit Claim</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Right Column: Loaded Policy Info -->
+        <div class="col-lg-4">
+            <div class="custom-card shadow-lg p-4 sticky-top-custom h-100">
+                <h4 class="fw-bold mb-3">📋 Insuree & Policy info</h4>
+                
+                @if (loadedPolicy != null)
+                {
+                    <div class="border rounded-custom p-3 glass-panel fade-in">
+                        <div class="mb-3 border-bottom pb-2">
+                            <div class="text-small text-muted">Policy Number</div>
+                            <div class="fw-bold fs-5 text-primary-custom">@loadedPolicy.PolicyNumber</div>
+                        </div>
+
+                        <div class="mb-3 border-bottom pb-2">
+                            <div class="text-small text-muted">Insuree Profile</div>
+                            <div class="fw-bold">@loadedPolicy.Insuree?.FirstName @loadedPolicy.Insuree?.LastName</div>
+                            <div class="text-small text-muted">ID: @loadedPolicy.InsureeNumber</div>
+                        </div>
+
+                        <div class="mb-3 border-bottom pb-2">
+                            <div class="text-small text-muted">Active Policy Plan</div>
+                            <div class="fw-bold">@loadedPolicy.PolicyPlan?.PlanName Plan</div>
+                            <div class="text-small text-muted">@loadedPolicy.PolicyPlan?.Description</div>
+                        </div>
+
+                        <div class="mb-3 border-bottom pb-2">
+                            <div class="text-small text-muted">Coverage Limit</div>
+                            <div class="fw-bold text-success">₹@loadedPolicy.CoverageAmount.ToString("N2")</div>
+                        </div>
+
+                        <div class="mb-3 border-bottom pb-2">
+                            <div class="text-small text-muted">Remaining Balance</div>
+                            <div class="fw-bold text-gradient-indigo">₹@loadedPolicy.RemainingCoverageAmount.ToString("N2")</div>
+                        </div>
+
+                        <div>
+                            <div class="text-small text-muted">Dates & Expiration</div>
+                            <div class="text-small">Start: <span class="fw-bold">@loadedPolicy.PolicyStartDate.ToString("yyyy-MM-dd")</span></div>
+                            <div class="text-small">End: <span class="fw-bold">@loadedPolicy.PolicyEndDate.ToString("yyyy-MM-dd")</span></div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted border border-dashed rounded-custom h-100 d-flex flex-column justify-content-center align-items-center">
+                        <span class="display-3">📋</span>
+                        <h5 class="mt-3">Lookup Policy</h5>
+                        <p class="text-small px-3">Validate a customer policy number on the left to display coverage and balance information.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string policyNumberSearch = string.Empty;
+    private string alertMessage = string.Empty;
+    private bool alertIsSuccess = true;
+    private bool isSearchingPolicy = false;
+    private bool isPolicyLoaded = false;
+    private bool isEligibleForClaim = false;
+    private bool isSubmittingClaim = false;
+
+    private CustomerPolicyResponseDTO? loadedPolicy = null;
+
+    private CreateClaimDTO claimModel = new()
+    {
+        AdmissionDate = DateTime.Today.AddDays(-5),
+        DischargeDate = DateTime.Today,
+        ClaimType = ClaimType.Reimbursement
+    };
+
+    // Document state
+    private string createdClaimNumber = string.Empty;
+    private DocumentType selectedDocType;
+    private IBrowserFile? selectedFile = null;
+    private bool isUploadingFile = false;
+    private List<ClaimDocumentResponseDTO> uploadedDocuments = new();
+
+    private void ClearAlert()
+    {
+        alertMessage = string.Empty;
+    }
+
+    private async Task LoadPolicy()
+    {
+        if (string.IsNullOrWhiteSpace(policyNumberSearch))
+        {
+            alertIsSuccess = false;
+            alertMessage = "Please enter a policy number or insuree number.";
+            return;
+        }
+
+        isSearchingPolicy = true;
+        alertMessage = string.Empty;
+        loadedPolicy = null;
+        isEligibleForClaim = false;
+
+        try
+        {
+            string actualPolicyNumber = policyNumberSearch.Trim();
+            
+            // If they entered an Insuree Number, fetch their active policy first
+            if (actualPolicyNumber.StartsWith("INS-", StringComparison.OrdinalIgnoreCase))
+            {
+                var policyListResponse = await Http.GetAsync($"api/CustomerPolicy/Insuree/{actualPolicyNumber}");
+                if (policyListResponse.IsSuccessStatusCode)
+                {
+                    var policyListResult = await policyListResponse.Content.ReadFromJsonAsync<ApiResponse<List<CustomerPolicyResponseDTO>>>();
+                    if (policyListResult != null && policyListResult.Success && policyListResult.Data != null && policyListResult.Data.Any())
+                    {
+                        // Get the latest active policy
+                        var activePolicy = policyListResult.Data.FirstOrDefault(p => p.PolicyStatus == PolicyStatus.Active.ToString()) 
+                                        ?? policyListResult.Data.First();
+                        actualPolicyNumber = activePolicy.PolicyNumber;
+                        policyNumberSearch = actualPolicyNumber; // Update UI to show the resolved policy number
+                    }
+                    else
+                    {
+                        alertIsSuccess = false;
+                        alertMessage = "No active policies found for this Insuree Number.";
+                        isSearchingPolicy = false;
+                        return;
+                    }
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = "Failed to fetch policies for the provided Insuree Number.";
+                    isSearchingPolicy = false;
+                    return;
+                }
+            }
+
+            var response = await Http.GetAsync($"api/CustomerPolicy/{actualPolicyNumber}");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<CustomerPolicyResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    loadedPolicy = apiResult.Data;
+                    isPolicyLoaded = true;
+
+                    // Evaluate eligibility criteria
+                    bool policyExists = loadedPolicy != null;
+                    bool active = loadedPolicy?.PolicyStatus == PolicyStatus.Active.ToString();
+                    bool premiumPaid = loadedPolicy?.IsPremiumPaid ?? false;
+                    bool waitingElapsed = (loadedPolicy?.WaitingPeriodEndDate ?? DateTime.MaxValue) <= DateTime.UtcNow;
+                    bool coverageAvailable = (loadedPolicy?.RemainingCoverageAmount ?? 0) > 0;
+
+                    isEligibleForClaim = policyExists && active && premiumPaid && waitingElapsed && coverageAvailable;
+
+                    // Initialize model properties from loaded policy
+                    claimModel.PolicyNumber = loadedPolicy!.PolicyNumber;
+                    claimModel.InsureeNumber = loadedPolicy!.InsureeNumber;
+
+                    var insureeRes = await Http.GetAsync($"api/Insurees/{loadedPolicy.InsureeNumber}");
+                    if (insureeRes.IsSuccessStatusCode)
+                    {
+                        var insureeResult = await insureeRes.Content.ReadFromJsonAsync<ApiResponse<InsureeResponseDTO>>();
+                        loadedPolicy.Insuree = insureeResult?.Data;
+                    }
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Policy not found.";
+                }
+            }
+            else
+            {
+                var errorResult = await response.Content.ReadFromJsonAsync<ApiResponse<CustomerPolicyResponseDTO>>();
+                alertIsSuccess = false;
+                alertMessage = errorResult?.Message ?? "Failed to search policy.";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Communication error: {ex.Message}";
+        }
+        finally
+        {
+            isSearchingPolicy = false;
+        }
+    }
+
+    private void ResetPolicy()
+    {
+        isPolicyLoaded = false;
+        loadedPolicy = null;
+        isEligibleForClaim = false;
+        createdClaimNumber = string.Empty;
+        uploadedDocuments.Clear();
+        selectedFile = null;
+        selectedDocType = 0;
+        alertMessage = string.Empty;
+    }
+
+    private async Task HandleCreateDraft()
+    {
+        alertMessage = string.Empty;
+
+        if (claimModel.ClaimAmount <= 0)
+        {
+            alertIsSuccess = false;
+            alertMessage = "Claim amount must be greater than zero.";
+            ToastService.ShowError(alertMessage);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(claimModel.Diagnosis))
+        {
+            alertIsSuccess = false;
+            alertMessage = "Diagnosis details cannot be empty.";
+            ToastService.ShowError(alertMessage);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(claimModel.HospitalName) || string.IsNullOrWhiteSpace(claimModel.HospitalCode))
+        {
+            alertIsSuccess = false;
+            alertMessage = "Hospital Name and Hospital Code are required.";
+            ToastService.ShowError(alertMessage);
+            return;
+        }
+
+        isSubmittingClaim = true;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/claims", claimModel);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<ClaimResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    createdClaimNumber = apiResult.Data?.ClaimNumber ?? string.Empty;
+                    alertIsSuccess = true;
+                    alertMessage = $"Claim Draft generated successfully! Draft Number: {createdClaimNumber}. Proceed to upload supporting clinical files.";
+                    ToastService.ShowSuccess("Claim Draft generated successfully!");
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Failed to create claim draft.";
+                    ToastService.ShowError(alertMessage);
+                }
+            }
+            else
+            {
+                var errorResult = await response.Content.ReadFromJsonAsync<ApiResponse<ClaimResponseDTO>>();
+                alertIsSuccess = false;
+                alertMessage = errorResult?.Message ?? $"Draft creation failed: {response.StatusCode}";
+                ToastService.ShowError(alertMessage);
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"An error occurred during submission: {ex.Message}";
+            ToastService.ShowError("An error occurred during submission.");
+        }
+        finally
+        {
+            isSubmittingClaim = false;
+        }
+    }
+
+    private void GoBackToDraft()
+    {
+        createdClaimNumber = string.Empty;
+        alertMessage = string.Empty;
+    }
+
+    private void OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        var ext = System.IO.Path.GetExtension(file.Name).ToLowerInvariant();
+        if (ext != ".pdf" && ext != ".png" && ext != ".jpg" && ext != ".jpeg")
+        {
+            alertIsSuccess = false;
+            alertMessage = "Invalid file type. Only PDF, JPG, JPEG, and PNG files are allowed.";
+            ToastService.ShowError(alertMessage);
+            selectedFile = null;
+            return;
+        }
+        selectedFile = file;
+    }
+
+    private async Task UploadFile()
+    {
+        if (selectedFile == null || selectedDocType == 0 || string.IsNullOrEmpty(createdClaimNumber)) return;
+
+        isUploadingFile = true;
+        alertMessage = string.Empty;
+
+        try
+        {
+            var content = new MultipartFormDataContent();
+            
+            // Open stream with maximum size (10MB)
+            var fileStream = selectedFile.OpenReadStream(10 * 1024 * 1024);
+            var streamContent = new StreamContent(fileStream);
+            streamContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(selectedFile.ContentType);
+
+            content.Add(new StringContent(createdClaimNumber), "ClaimNumber");
+            content.Add(new StringContent(((int)selectedDocType).ToString()), "DocumentType");
+            content.Add(new StringContent(selectedFile.Name), "FileName");
+            content.Add(streamContent, "File", selectedFile.Name);
+
+            var response = await Http.PostAsync("api/claim-documents/upload", content);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<ClaimDocumentResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    if (apiResult.Data != null)
+                    {
+                        uploadedDocuments.Add(apiResult.Data);
+                    }
+                    alertIsSuccess = true;
+                    alertMessage = $"Document '{selectedFile.Name}' successfully uploaded and categorized as {selectedDocType}!";
+                    ToastService.ShowSuccess("Document uploaded successfully.");
+                    selectedFile = null; // Reset selection
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Document upload failed.";
+                    ToastService.ShowError(alertMessage);
+                }
+            }
+            else
+            {
+                var errorResult = await response.Content.ReadFromJsonAsync<ApiResponse<ClaimDocumentResponseDTO>>();
+                {
+                    alertIsSuccess = false;
+                    alertMessage = "Failed to upload document.";
+                    ToastService.ShowError("Document upload failed.");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Error uploading file: {ex.Message}";
+            ToastService.ShowError("Error uploading document.");
+        }
+        finally
+        {
+            isUploadingFile = false;
+        }
+    }
+
+    private async Task DeleteDocument(ClaimDocumentResponseDTO doc)
+    {
+        var response = await Http.DeleteAsync($"api/claim-documents/{doc.ClaimDocumentId}");
+        if (response.IsSuccessStatusCode)
+        {
+            uploadedDocuments.Remove(doc);
+            ToastService.ShowSuccess("Document deleted successfully.");
+        }
+        else
+        {
+            ToastService.ShowError("Failed to delete document.");
+        }
+    }
+
+    private async Task SubmitClaim()
+    {
+        if (string.IsNullOrEmpty(createdClaimNumber)) return;
+
+        isSubmittingClaim = true;
+        alertMessage = string.Empty;
+
+        try
+        {
+            var response = await Http.PostAsync($"api/claims/{createdClaimNumber}/submit", null);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<ClaimResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    alertIsSuccess = true;
+                    alertMessage = $"Claim {createdClaimNumber} submitted successfully! The review process has been initiated.";
+                    ToastService.ShowSuccess("Claim submitted successfully!");
+                    
+                    // Reset page to allow filing another claim
+                    ResetPolicy();
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Claim submission failed.";
+                    ToastService.ShowError(alertMessage);
+                }
+            }
+            else
+            {
+                var errorResult = await response.Content.ReadFromJsonAsync<ApiResponse<ClaimResponseDTO>>();
+                alertIsSuccess = false;
+                alertMessage = errorResult?.Message ?? $"Submission failed with error code: {response.StatusCode}";
+                ToastService.ShowError(alertMessage);
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"An error occurred during final submission: {ex.Message}";
+            ToastService.ShowError("An error occurred during submission.");
+        }
+        finally
+        {
+            isSubmittingClaim = false;
+        }
+    }
+}

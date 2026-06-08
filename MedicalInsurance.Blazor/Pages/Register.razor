@@ -1,0 +1,112 @@
+@page "/register"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Domain.Enums
+@using MedicalInsurance.Blazor.Services
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<PageTitle>Register - EliteCare</PageTitle>
+
+<div class="container-fluid d-flex justify-content-center align-items-center vh-100 login-bg">
+    <div class="col-md-5">
+        <div class="custom-card shadow-lg p-5 border-0">
+            <div class="text-center mb-4">
+                <div class="logo-icon mb-3">
+                    <span class="display-4 text-gradient">+</span>
+                </div>
+                <h2 class="fw-bold m-0 text-gradient">Create Account</h2>
+                <p class="text-muted-custom">Join EliteCare to manage or review insurance claims</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger-custom fade show mb-4 shadow-sm" role="alert">
+                    <div class="d-flex align-items-center">
+                        <span class="alert-icon mr-2">⚠</span>
+                        <div>@errorMessage</div>
+                    </div>
+                </div>
+            }
+
+            <EditForm Model="registerModel" OnValidSubmit="HandleRegister">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger mb-3" />
+
+                <div class="row g-3">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label-custom">First Name</label>
+                        <InputText @bind-Value="registerModel.FirstName" class="form-control-custom" placeholder="John" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label-custom">Last Name</label>
+                        <InputText @bind-Value="registerModel.LastName" class="form-control-custom" placeholder="Doe" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label-custom">Email</label>
+                    <InputText @bind-Value="registerModel.Email" type="email" class="form-control-custom" placeholder="name@example.com" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label-custom">Password</label>
+                    <InputText @bind-Value="registerModel.Password" type="password" class="form-control-custom" placeholder="Enter a strong password" />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label-custom">Confirm Password</label>
+                    <InputText @bind-Value="registerModel.ConfirmPassword" type="password" class="form-control-custom" placeholder="Re-enter password" />
+                </div>
+
+                <button type="submit" class="btn-custom btn-primary-custom w-100 py-3 mt-3 shadow" disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        <span>Registering...</span>
+                    }
+                    else
+                    {
+                        <span class="fw-bold">Register</span>
+                    }
+                </button>
+                
+                <div class="text-center mt-4">
+                    <p class="text-muted-custom">Already have an account? <a href="/login" class="text-primary-custom text-decoration-none fw-bold">Login</a></p>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterDTO registerModel = new() { Role = "Insuree" };
+    private bool isLoading = false;
+    private string errorMessage = string.Empty;
+
+    private async Task HandleRegister()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var result = await AuthService.RegisterAsync(registerModel);
+            
+            if (result.Success)
+            {
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                errorMessage = result.Message;
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"A network error occurred. Please try again. {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

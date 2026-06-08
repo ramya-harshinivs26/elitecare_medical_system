@@ -1,0 +1,252 @@
+@page "/hospitals/create"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@inject HospitalService HospitalService
+@inject NavigationManager NavigationManager
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "InsuranceAdmin")]
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+
+            @if (createdHospital != null)
+            {
+                <!-- ✅ Success State: show the generated code and link to add users -->
+                <div class="alert alert-success shadow-sm border-0 p-4 mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-check-circle-fill fs-3 me-3 text-success"></i>
+                        <div>
+                            <h5 class="mb-0 fw-bold">Hospital Registered Successfully!</h5>
+                            <small class="text-muted">The hospital code has been auto-generated.</small>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-white rounded border">
+                                <div class="small text-muted">Hospital Code (Auto-Generated)</div>
+                                <div class="fw-bold fs-5 text-primary font-monospace">@createdHospital.HospitalCode</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-white rounded border">
+                                <div class="small text-muted">Hospital Name</div>
+                                <div class="fw-bold fs-5">@createdHospital.HospitalName</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-white rounded border">
+                                <div class="small text-muted">Registration Number</div>
+                                <div class="fw-semibold">@createdHospital.RegistrationNumber</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-white rounded border">
+                                <div class="small text-muted">Email</div>
+                                <div class="fw-semibold">@createdHospital.Email</div>
+                            </div>
+                        </div>
+                    </div>
+                    <hr />
+                    <p class="mb-3 text-muted small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        You can now create login accounts for hospital staff so they can submit claims.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" @onclick="GoToManageUsers">
+                            <i class="bi bi-person-plus-fill me-2"></i>Add Hospital Users
+                        </button>
+                        <button class="btn btn-outline-secondary" @onclick="GoToHospitalList">
+                            <i class="bi bi-list-ul me-2"></i>Back to Hospitals
+                        </button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white d-flex align-items-center gap-2">
+                        <i class="bi bi-hospital fs-5"></i>
+                        <h5 class="mb-0">Register New Hospital</h5>
+                    </div>
+                    <div class="card-body">
+
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger d-flex align-items-center gap-2">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+                                <span>@errorMessage</span>
+                            </div>
+                        }
+
+                        <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+                            <i class="bi bi-info-circle-fill"></i>
+                            <span>The <strong>Hospital Code</strong> is automatically generated when you register. Fields marked <span class="text-danger">*</span> are required.</span>
+                        </div>
+
+                        <EditForm Model="@hospitalModel" OnValidSubmit="HandleValidSubmit">
+                            <DataAnnotationsValidator />
+
+                            <!-- Hospital Name -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Hospital Name <span class="text-danger">*</span>
+                                </label>
+                                <InputText @bind-Value="hospitalModel.HospitalName" class="form-control" placeholder="e.g. City General Hospital" />
+                                <ValidationMessage For="@(() => hospitalModel.HospitalName)" class="text-danger small mt-1" />
+                            </div>
+
+                            <!-- Registration Number -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Registration Number <span class="text-danger">*</span>
+                                </label>
+                                <InputText @bind-Value="hospitalModel.RegistrationNumber" class="form-control"
+                                           placeholder="Format: 2-4 uppercase letters, dash, 4-10 digits — e.g. MH-12345" />
+                                <div class="form-text text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>Must follow the format: <code>MH-12345</code> or <code>GOVT-987654</code>
+                                </div>
+                                <ValidationMessage For="@(() => hospitalModel.RegistrationNumber)" class="text-danger small mt-1" />
+                            </div>
+
+                            <!-- Contact Person & Phone -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Contact Person <span class="text-danger">*</span>
+                                    </label>
+                                    <InputText @bind-Value="hospitalModel.ContactPerson" class="form-control" placeholder="Full name of contact" />
+                                    <ValidationMessage For="@(() => hospitalModel.ContactPerson)" class="text-danger small mt-1" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Phone Number <span class="text-danger">*</span>
+                                    </label>
+                                    <InputText @bind-Value="hospitalModel.PhoneNumber" class="form-control" placeholder="+91XXXXXXXXXX" />
+                                    <ValidationMessage For="@(() => hospitalModel.PhoneNumber)" class="text-danger small mt-1" />
+                                </div>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Email Address <span class="text-danger">*</span>
+                                </label>
+                                <InputText @bind-Value="hospitalModel.Email" type="email" class="form-control" placeholder="hospital@example.com" />
+                                <ValidationMessage For="@(() => hospitalModel.Email)" class="text-danger small mt-1" />
+                            </div>
+
+                            <hr class="my-3" />
+                            <h6 class="text-muted fw-semibold mb-3"><i class="bi bi-geo-alt me-1"></i>Address</h6>
+
+                            <!-- Address Line 1 -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Address Line 1 <span class="text-danger">*</span>
+                                </label>
+                                <InputText @bind-Value="hospitalModel.AddressLine1" class="form-control" placeholder="Street address, building" />
+                                <ValidationMessage For="@(() => hospitalModel.AddressLine1)" class="text-danger small mt-1" />
+                            </div>
+
+                            <!-- Address Line 2 -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Address Line 2 <span class="text-muted small">(Optional)</span></label>
+                                <InputText @bind-Value="hospitalModel.AddressLine2" class="form-control" placeholder="Suite, floor, landmark" />
+                            </div>
+
+                            <!-- City & State -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        City <span class="text-danger">*</span>
+                                    </label>
+                                    <InputText @bind-Value="hospitalModel.City" class="form-control" placeholder="City" />
+                                    <ValidationMessage For="@(() => hospitalModel.City)" class="text-danger small mt-1" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        State <span class="text-danger">*</span>
+                                    </label>
+                                    <InputText @bind-Value="hospitalModel.State" class="form-control" placeholder="State / Province" />
+                                    <ValidationMessage For="@(() => hospitalModel.State)" class="text-danger small mt-1" />
+                                </div>
+                            </div>
+
+                            <!-- Postal Code & Country -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Postal Code <span class="text-danger">*</span>
+                                    </label>
+                                    <InputText @bind-Value="hospitalModel.PostalCode" class="form-control" placeholder="e.g. 400001" />
+                                    <ValidationMessage For="@(() => hospitalModel.PostalCode)" class="text-danger small mt-1" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Country <span class="text-danger">*</span>
+                                    </label>
+                                    <InputText @bind-Value="hospitalModel.Country" class="form-control" placeholder="e.g. India" />
+                                    <ValidationMessage For="@(() => hospitalModel.Country)" class="text-danger small mt-1" />
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-outline-secondary" @onclick="GoToHospitalList">
+                                    <i class="bi bi-arrow-left me-1"></i>Cancel
+                                </button>
+                                <button type="submit" class="btn btn-primary px-4" disabled="@isSubmitting">
+                                    @if (isSubmitting)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Registering...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-hospital-fill me-2"></i>
+                                        <span>Register Hospital</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private CreateHospitalDTO hospitalModel = new CreateHospitalDTO();
+    private HospitalResponseDTO? createdHospital;
+    private bool isSubmitting = false;
+    private string? errorMessage;
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = null;
+
+        try
+        {
+            createdHospital = await HospitalService.CreateHospitalAsync(hospitalModel);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Registration failed: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void GoToManageUsers()
+    {
+        if (createdHospital != null)
+            NavigationManager.NavigateTo($"/hospitals/{createdHospital.HospitalId}/users");
+    }
+
+    private void GoToHospitalList()
+    {
+        NavigationManager.NavigateTo("/hospitals");
+    }
+}

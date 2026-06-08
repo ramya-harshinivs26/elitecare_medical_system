@@ -1,0 +1,416 @@
+@page "/medical-history"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Medical History - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <!-- Navigation -->
+    <div class="mb-3 fade-in">
+        <a href="/insuree-management" class="btn btn-outline-secondary btn-sm">
+            ← Back to Insuree Management
+        </a>
+    </div>
+
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">Medical History</h1>
+            <p class="text-muted-custom">Manage and view pre-existing conditions, chronic illnesses, and medical history records.</p>
+        </div>
+        <div class="glass-pill px-3 py-2">
+            <span class="pulse-indicator"></span>
+            <span class="text-small">System Connected</span>
+        </div>
+    </div>
+
+    <!-- Alert Banner -->
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <div class="alert @(alertIsSuccess ? "alert-success-custom" : "alert-danger-custom") alert-dismissible fade show mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <span class="alert-icon mr-2">@(alertIsSuccess ? "✓" : "⚠")</span>
+                <div>@alertMessage</div>
+            </div>
+            <button type="button" class="btn-close-custom" @onclick="ClearAlert">×</button>
+        </div>
+    }
+
+    <!-- Search Section -->
+    <div class="custom-card mb-4 shadow-lg p-4">
+        <h5 class="fw-bold mb-3">🔍 Insuree Lookup</h5>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label-custom">Enter Insuree Number</label>
+                <input type="text" @bind="insureeNumber" class="form-control-custom" placeholder="e.g. INS-2026-000001" id="txt-search-insuree" />
+            </div>
+            <div class="col-md-4">
+                <button type="button" class="btn-custom btn-primary-custom w-100 py-2" @onclick="LoadMedicalHistory" disabled="@isSearching">
+                    @if (isSearching)
+                    {
+                        <span class="spinner-border spinner-border-sm mr-2"></span>
+                        <span>Loading...</span>
+                    }
+                    else
+                    {
+                        <span>Load History</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (hasLoaded)
+    {
+        <div class="row g-4">
+            <!-- Left Side: Existing Medical History Records -->
+            <div class="col-lg-6">
+                <div class="custom-card shadow-lg p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="fw-bold m-0">🏥 Medical Records</h4>
+                        <span class="badge bg-secondary-custom">@historyRecords.Count Record(s)</span>
+                    </div>
+
+                    @if (historyRecords.Count == 0)
+                    {
+                        <div class="text-center py-5 text-muted border border-dashed rounded-custom">
+                            <span class="display-4">🩺</span>
+                            <h5 class="mt-3">No Medical Records Found</h5>
+                            <p class="text-small">This insuree has no medical history records logged. Use the form on the right to log a new diagnosis.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="history-list">
+                            @foreach (var record in historyRecords)
+                            {
+                                <div class="record-item p-3 mb-3 glass-panel border border-light rounded-custom hover-shadow">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <h5 class="fw-bold text-primary-custom m-0">@record.DiseaseName</h5>
+                                        <span class="badge bg-info-custom text-small">@record.DiagnosisType</span>
+                                    </div>
+                                    <div class="row g-2 text-small mb-2">
+                                        <div class="col-6">
+                                            <span class="text-muted">Diagnosed Date:</span> <span class="fw-bold">@record.DiagnosedDate.ToString("yyyy-MM-dd")</span>
+                                        </div>
+                                        <div class="col-6 text-right">
+                                            <span class="text-muted">Chronic Disease:</span> <span class="badge @(record.IsChronicDisease ? "bg-danger-custom" : "bg-success-custom")">@(record.IsChronicDisease ? "Yes" : "No")</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="text-muted">Under Medication:</span> <span class="fw-bold">@(record.IsUnderMedication ? "Yes" : "No")</span>
+                                        </div>
+                                        <div class="col-6 text-right">
+                                            <span class="text-muted">Surgery Performed:</span> <span class="fw-bold">@(record.IsSurgeryPerformed ? "Yes" : "No")</span>
+                                        </div>
+                                    </div>
+                                    @if (record.IsUnderMedication && !string.IsNullOrEmpty(record.MedicationDetails))
+                                    {
+                                        <div class="text-small border-top pt-2 mt-2">
+                                            <span class="text-muted fw-bold d-block">Medication Details:</span>
+                                            <span class="text-dark">@record.MedicationDetails</span>
+                                        </div>
+                                    }
+                                    @if (record.IsSurgeryPerformed && (!string.IsNullOrEmpty(record.SurgeryDetails) || record.SurgeryDate.HasValue))
+                                    {
+                                        <div class="text-small border-top pt-2 mt-2">
+                                            <span class="text-muted fw-bold d-block">Surgery Details:</span>
+                                            @if (record.SurgeryDate.HasValue)
+                                            {
+                                                <small class="text-muted d-block">Date: @record.SurgeryDate.Value.ToString("yyyy-MM-dd")</small>
+                                            }
+                                            <span class="text-dark">@record.SurgeryDetails</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(record.Allergies))
+                                    {
+                                        <div class="text-small border-top pt-2 mt-2">
+                                            <span class="text-muted fw-bold d-block">Allergies:</span>
+                                            <span class="text-dark">@record.Allergies</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(record.FamilyMedicalHistory))
+                                    {
+                                        <div class="text-small border-top pt-2 mt-2">
+                                            <span class="text-muted fw-bold d-block">Family Medical History:</span>
+                                            <span class="text-dark">@record.FamilyMedicalHistory</span>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(record.DoctorRemarks))
+                                    {
+                                        <div class="text-small border-top pt-2 mt-2">
+                                            <span class="text-muted fw-bold d-block">Doctor's Remarks:</span>
+                                            <span class="text-dark">@record.DoctorRemarks</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Right Side: Log New Medical History Form -->
+            <div class="col-lg-6">
+                <div class="custom-card shadow-lg p-4">
+                    <h4 class="fw-bold mb-4">➕ Log Diagnosis / Surgery</h4>
+                    <EditForm Model="@createModel" OnValidSubmit="HandleSubmitHistory">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger mb-3" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Diagnosis Type</label>
+                                <InputSelect @bind-Value="createModel.DiagnosisType" class="form-select-custom" id="sel-diagnosis-type">
+                                    <option value="">Select Condition</option>
+                                    @foreach (var type in Enum.GetValues<DiagnosisType>())
+                                    {
+                                        <option value="@type">@type</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Disease/Condition Name</label>
+                                <InputText @bind-Value="createModel.DiseaseName" class="form-control-custom" placeholder="e.g. Type II Diabetes" id="txt-disease-name" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom required">Diagnosis Date</label>
+                                <InputDate @bind-Value="createModel.DiagnosisDate" class="form-control-custom" id="txt-diagnosis-date" />
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center mt-4">
+                                <div class="form-check form-switch-custom">
+                                    <InputCheckbox @bind-Value="createModel.IsChronicDisease" class="form-check-input" id="chk-chronic" />
+                                    <label class="form-check-label ms-2" for="chk-chronic">Is Chronic Disease?</label>
+                                </div>
+                            </div>
+
+                            <hr />
+
+                            <!-- Medication Block -->
+                            <div class="col-md-6">
+                                <div class="form-check form-switch-custom">
+                                    <InputCheckbox @bind-Value="createModel.IsUnderMedication" class="form-check-input" id="chk-medication" />
+                                    <label class="form-check-label ms-2" for="chk-medication">Active Medications?</label>
+                                </div>
+                            </div>
+                            @if (createModel.IsUnderMedication)
+                            {
+                                <div class="col-md-12 fade-in">
+                                    <label class="form-label-custom required">Medication Details</label>
+                                    <InputTextArea @bind-Value="createModel.MedicationDetails" class="form-control-custom" placeholder="Dosage, frequency, etc." id="txt-medication-details" rows="2" />
+                                </div>
+                            }
+
+                            <hr />
+
+                            <!-- Surgery Block -->
+                            <div class="col-md-6">
+                                <div class="form-check form-switch-custom">
+                                    <InputCheckbox @bind-Value="createModel.IsSurgeryPerformed" class="form-check-input" id="chk-surgery" />
+                                    <label class="form-check-label ms-2" for="chk-surgery">Past Surgeries?</label>
+                                </div>
+                            </div>
+                            @if (createModel.IsSurgeryPerformed)
+                            {
+                                <div class="col-md-6 fade-in">
+                                    <label class="form-label-custom required">Surgery Date</label>
+                                    <InputDate @bind-Value="createModel.SurgeryDate" class="form-control-custom" id="txt-surgery-date" />
+                                </div>
+                                <div class="col-md-12 fade-in">
+                                    <label class="form-label-custom required">Surgery Details</label>
+                                    <InputTextArea @bind-Value="createModel.SurgeryDetails" class="form-control-custom" placeholder="Type of surgery, hospital, recovery..." id="txt-surgery-details" rows="2" />
+                                </div>
+                            }
+
+                            <hr />
+
+                            <!-- Additional Notes -->
+                            <div class="col-md-6">
+                                <label class="form-label-custom">Known Allergies</label>
+                                <InputText @bind-Value="createModel.Allergies" class="form-control-custom" placeholder="e.g. Penicillin, Pollen" id="txt-allergies" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom">Family Medical History</label>
+                                <InputText @bind-Value="createModel.FamilyMedicalHistory" class="form-control-custom" placeholder="e.g. Father had coronary bypass" id="txt-family-history" />
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label-custom">Doctor's Remarks</label>
+                                <InputTextArea @bind-Value="createModel.DoctorRemarks" class="form-control-custom" placeholder="Clinician diagnostic notes, summary..." id="txt-remarks" rows="2" />
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-4">
+                            <button type="submit" class="btn-custom btn-primary-custom" disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>
+                                    <span>Saving Record...</span>
+                                }
+                                else
+                                {
+                                    <span>Save Medical History</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string? Insuree { get; set; }
+
+    private string insureeNumber = string.Empty;
+    private string alertMessage = string.Empty;
+    private bool alertIsSuccess = true;
+    private bool isSearching = false;
+    private bool isSubmitting = false;
+    private bool hasLoaded = false;
+
+    private List<MedicalHistoryResponseDTO> historyRecords = new();
+    private CreateMedicalHistoryDTO createModel = new()
+    {
+        DiagnosisDate = DateTime.Today
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Parse query string for insuree parameter if present
+        var uri = new Uri(Navigation.Uri);
+        var query = uri.Query;
+        if (!string.IsNullOrEmpty(query))
+        {
+            var queryParams = query.TrimStart('?').Split('&');
+            foreach (var param in queryParams)
+            {
+                var parts = param.Split('=');
+                if (parts.Length == 2 && parts[0].Equals("insuree", StringComparison.OrdinalIgnoreCase))
+                {
+                    insureeNumber = Uri.UnescapeDataString(parts[1]);
+                    break;
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(insureeNumber))
+        {
+            await LoadMedicalHistory();
+        }
+    }
+
+    private void ClearAlert()
+    {
+        alertMessage = string.Empty;
+    }
+
+    private async Task LoadMedicalHistory()
+    {
+        if (string.IsNullOrWhiteSpace(insureeNumber))
+        {
+            alertIsSuccess = false;
+            alertMessage = "Please enter an insuree number.";
+            return;
+        }
+
+        isSearching = true;
+        hasLoaded = false;
+        historyRecords.Clear();
+        alertMessage = string.Empty;
+
+        // Sync route query parameters without reload
+        var newUri = Navigation.GetUriWithQueryParameter("insuree", insureeNumber);
+        Navigation.NavigateTo(newUri);
+
+        try
+        {
+            var response = await Http.GetAsync($"api/MedicalHistory/{insureeNumber.Trim()}");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<List<MedicalHistoryResponseDTO>>>();
+                if (apiResult != null)
+                {
+                    if (apiResult.Success)
+                    {
+                        historyRecords = apiResult.Data ?? new List<MedicalHistoryResponseDTO>();
+                        hasLoaded = true;
+                        
+                        // Prepare form model with search insuree number
+                        createModel = new CreateMedicalHistoryDTO
+                        {
+                            InsureeNumber = insureeNumber.Trim(),
+                            DiagnosisDate = DateTime.Today
+                        };
+                    }
+                    else
+                    {
+                        alertIsSuccess = false;
+                        alertMessage = apiResult.Message;
+                    }
+                }
+            }
+            else
+            {
+                var errorResult = await response.Content.ReadFromJsonAsync<ApiResponse<List<MedicalHistoryResponseDTO>>>();
+                alertIsSuccess = false;
+                alertMessage = errorResult?.Message ?? $"Failed to load medical history ({response.StatusCode})";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Error checking medical history: {ex.Message}";
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+
+    private async Task HandleSubmitHistory()
+    {
+        isSubmitting = true;
+        alertMessage = string.Empty;
+
+        // Sync model insuree number just in case
+        createModel.InsureeNumber = insureeNumber.Trim();
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/MedicalHistory", createModel);
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<MedicalHistoryResponseDTO>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    alertIsSuccess = true;
+                    alertMessage = "Medical history record saved successfully!";
+                    
+                    // Reload records
+                    await LoadMedicalHistory();
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = apiResult?.Message ?? "Failed to save medical history.";
+                }
+            }
+            else
+            {
+                var errorResult = await response.Content.ReadFromJsonAsync<ApiResponse<MedicalHistoryResponseDTO>>();
+                alertIsSuccess = false;
+                alertMessage = errorResult?.Message ?? $"Failed to save medical history ({response.StatusCode})";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"An error occurred during submission: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

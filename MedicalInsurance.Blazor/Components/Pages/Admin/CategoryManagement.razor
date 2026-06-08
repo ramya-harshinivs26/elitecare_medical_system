@@ -1,0 +1,270 @@
+@page "/admin/categories"
+@using MedicalInsurance.Blazor.DTOs
+@using MedicalInsurance.Blazor.Services
+@inject PolicyManagementApiClientService PolicyService
+@inject ToastService ToastService
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "InsuranceAdmin")]
+
+<PageTitle>Category Management</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Category Management</h2>
+</div>
+
+@if (categories == null || subCategories == null)
+{
+    <p><em>Loading categories...</em></p>
+}
+else
+{
+    <div class="row">
+        <!-- Categories -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Policy Categories</h5>
+                    <button class="btn btn-sm btn-light text-primary" @onclick="ShowCategoryModal">Add Category</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category Name</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cat in categories)
+                            {
+                                <tr>
+                                    <td>@cat.CategoryName</td>
+                                    <td>@cat.Description</td>
+                                </tr>
+                            }
+                            @if (!categories.Any())
+                            {
+                                <tr><td colspan="2" class="text-center text-muted">No categories found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SubCategories -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Policy SubCategories</h5>
+                    <button class="btn btn-sm btn-light text-secondary" @onclick="ShowSubCategoryModal">Add SubCategory</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>SubCategory Name</th>
+                                <th>Parent Category</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sub in subCategories)
+                            {
+                                var parentName = categories.FirstOrDefault(c => c.PolicyCategoryId == sub.PolicyCategoryId)?.CategoryName ?? "Unknown";
+                                <tr>
+                                    <td>@sub.SubCategoryName</td>
+                                    <td><span class="badge bg-primary">@parentName</span></td>
+                                    <td>@sub.Description</td>
+                                </tr>
+                            }
+                            @if (!subCategories.Any())
+                            {
+                                <tr><td colspan="3" class="text-center text-muted">No subcategories found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Category Modal -->
+@if (isCategoryModalOpen)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">Create New Category</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => isCategoryModalOpen = false"></button>
+                </div>
+                <EditForm Model="newCategory" OnValidSubmit="HandleCreateCategory">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Category Name</label>
+                            <InputText @bind-Value="newCategory.CategoryName" class="form-control" placeholder="e.g., Dental Health" />
+                            <ValidationMessage For="@(() => newCategory.CategoryName)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Description</label>
+                            <InputTextArea @bind-Value="newCategory.Description" class="form-control" rows="3" />
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" @onclick="() => isCategoryModalOpen = false">Cancel</button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> } Save Category
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- SubCategory Modal -->
+@if (isSubCategoryModalOpen)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title">Create New SubCategory</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => isSubCategoryModalOpen = false"></button>
+                </div>
+                <EditForm Model="newSubCategory" OnValidSubmit="HandleCreateSubCategory">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Parent Category</label>
+                            <InputSelect @bind-Value="newSubCategory.PolicyCategoryId" class="form-select">
+                                <option value="">-- Select Parent Category --</option>
+                                @foreach (var cat in categories ?? new List<PolicyCategoryDTO>())
+                                {
+                                    <option value="@cat.PolicyCategoryId">@cat.CategoryName</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newSubCategory.PolicyCategoryId)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">SubCategory Name</label>
+                            <InputText @bind-Value="newSubCategory.SubCategoryName" class="form-control" placeholder="e.g., Premium Dental" />
+                            <ValidationMessage For="@(() => newSubCategory.SubCategoryName)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Description</label>
+                            <InputTextArea @bind-Value="newSubCategory.Description" class="form-control" rows="3" />
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => isSubCategoryModalOpen = false">Cancel</button>
+                        <button type="submit" class="btn btn-secondary" disabled="@isSubmitting">
+                            @if (isSubmitting) { <span class="spinner-border spinner-border-sm me-1"></span> } Save SubCategory
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<PolicyCategoryDTO>? categories;
+    private List<PolicySubCategoryDTO>? subCategories;
+
+    private bool isCategoryModalOpen = false;
+    private bool isSubCategoryModalOpen = false;
+    private bool isSubmitting = false;
+
+    private CreatePolicyCategoryDTO newCategory = new();
+    private CreatePolicySubCategoryDTO newSubCategory = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        var catRes = await PolicyService.GetCategoriesAsync();
+        if (catRes != null && catRes.Success) categories = catRes.Data?.ToList();
+
+        var subRes = await PolicyService.GetSubCategoriesAsync();
+        if (subRes != null && subRes.Success) subCategories = subRes.Data?.ToList();
+    }
+
+    private void ShowCategoryModal()
+    {
+        newCategory = new CreatePolicyCategoryDTO();
+        isCategoryModalOpen = true;
+    }
+
+    private void ShowSubCategoryModal()
+    {
+        newSubCategory = new CreatePolicySubCategoryDTO();
+        isSubCategoryModalOpen = true;
+    }
+
+    private async Task HandleCreateCategory()
+    {
+        isSubmitting = true;
+        try
+        {
+            var response = await PolicyService.CreateCategoryAsync(newCategory);
+            if (response != null && response.Success)
+            {
+                ToastService.ShowSuccess(response.Message);
+                isCategoryModalOpen = false;
+                await LoadDataAsync();
+            }
+            else
+            {
+                ToastService.ShowError(response?.Message ?? "Failed to create category");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task HandleCreateSubCategory()
+    {
+        if (string.IsNullOrWhiteSpace(newSubCategory.PolicyCategoryId))
+        {
+            ToastService.ShowError("Please select a parent category.");
+            return;
+        }
+
+        isSubmitting = true;
+        try
+        {
+            var response = await PolicyService.CreateSubCategoryAsync(newSubCategory);
+            if (response != null && response.Success)
+            {
+                ToastService.ShowSuccess(response.Message);
+                isSubCategoryModalOpen = false;
+                await LoadDataAsync();
+            }
+            else
+            {
+                ToastService.ShowError(response?.Message ?? "Failed to create subcategory");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError($"Error: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

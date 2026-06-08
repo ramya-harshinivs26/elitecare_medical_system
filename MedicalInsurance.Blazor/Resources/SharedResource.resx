@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Welcome" xml:space="preserve"><value>Welcome</value></data>
+  <data name="Logout" xml:space="preserve"><value>Logout</value></data>
+  <data name="Login" xml:space="preserve"><value>Login</value></data>
+  <data name="EliteCare Medical Claim" xml:space="preserve"><value>EliteCare Medical Claim</value></data>
+  
+  <data name="Nav.Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Nav.Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="Edit Profile" xml:space="preserve"><value>Edit Profile</value></data>
+  <data name="Nav.MedicalHistory" xml:space="preserve"><value>Medical History</value></data>
+  <data name="Policy Catalogue" xml:space="preserve"><value>Policy Catalogue</value></data>
+  <data name="Claims Tracker" xml:space="preserve"><value>Claims Tracker</value></data>
+  <data name="Nav.Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Nav.RespondQueries" xml:space="preserve"><value>Respond Queries</value></data>
+  <data name="Nav.FileClaim" xml:space="preserve"><value>File Claim</value></data>
+  <data name="Nav.ClaimReviews" xml:space="preserve"><value>Claim Reviews</value></data>
+  <data name="Nav.Hospitals" xml:space="preserve"><value>Hospitals</value></data>
+  <data name="Nav.Insurees" xml:space="preserve"><value>Insurees</value></data>
+  <data name="Nav.ReviewClaims" xml:space="preserve"><value>Review Claims</value></data>
+  <data name="Nav.ReportsAndSettles" xml:space="preserve"><value>Reports &amp; Settlements</value></data>
+  
+  <data name="LoginTitle" xml:space="preserve"><value>Login to EliteCare</value></data>
+  <data name="WelcomeMessage" xml:space="preserve"><value>Welcome to EliteCare</value></data>
+  <data name="EmailAddress" xml:space="preserve"><value>Email Address</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="LoginButton" xml:space="preserve"><value>Sign In</value></data>
+  <data name="RegisterLink" xml:space="preserve"><value>Don't have an account? Register</value></data>
+  
+  <data name="ClaimCreation.Title" xml:space="preserve"><value>Create Claim</value></data>
+  <data name="ClaimCreation.Subtitle" xml:space="preserve"><value>File a new medical claim.</value></data>
+  <data name="ClaimCreation.Step1" xml:space="preserve"><value>Patient Information</value></data>
+  
+  <data name="ReviewDashboard.Title" xml:space="preserve"><value>Review Dashboard</value></data>
+  <data name="ReviewDashboard.Subtitle" xml:space="preserve"><value>Manage and review claims.</value></data>
+  
+  <data name="Dashboard.Title" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Dashboard.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Dashboard.Loading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="Dashboard.TotalClaims" xml:space="preserve"><value>Total Claims</value></data>
+  <data name="Dashboard.Approved" xml:space="preserve"><value>Approved</value></data>
+  <data name="Dashboard.Rejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Dashboard.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Dashboard.FinancialOverview" xml:space="preserve"><value>Financial Overview</value></data>
+  <data name="Dashboard.TotalApprovedAmount" xml:space="preserve"><value>Total Approved Amount</value></data>
+  <data name="Dashboard.TotalPartiallyApprovedAmount" xml:space="preserve"><value>Total Partially Approved</value></data>
+  <data name="Dashboard.TotalSettlementPaid" xml:space="preserve"><value>Total Settlement Paid</value></data>
+  <data name="Dashboard.TotalOutstanding" xml:space="preserve"><value>Total Outstanding</value></data>
+  <data name="Dashboard.QuickActions" xml:space="preserve"><value>Quick Actions</value></data>
+  <data name="Dashboard.MonthlyClaimsReport" xml:space="preserve"><value>Monthly Claims Report</value></data>
+  <data name="Dashboard.SettlementReport" xml:space="preserve"><value>Settlement Report</value></data>
+  <data name="Dashboard.ProcessPendingSettlements" xml:space="preserve"><value>Process Pending Settlements</value></data>
+
+</root>

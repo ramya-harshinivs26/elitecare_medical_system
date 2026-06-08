@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="MedicalInsurance.Application/MedicalInsurance.Application.csproj" />
+  <Project Path="MedicalInsurance.Blazor/MedicalInsurance.Blazor.csproj" />
+  <Project Path="MedicalInsurance.Domain/MedicalInsurance.Domain.csproj" />
+  <Project Path="MedicalInsurance.Infrastructure/MedicalInsurance.Infrastructure.csproj" />
+  <Project Path="MedicalInsurance.Tests/MedicalInsurance.Tests.csproj" />
+  <Project Path="MedicalInsuranceClaim.API/MedicalInsuranceClaim.API.csproj" />
+</Solution>

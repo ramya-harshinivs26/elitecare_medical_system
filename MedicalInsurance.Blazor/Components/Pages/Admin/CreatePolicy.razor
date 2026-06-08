@@ -1,0 +1,331 @@
+@page "/admin/policies/create"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@inject PolicyManagementApiClientService PolicyService
+@inject ToastService ToastService
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "InsuranceAdmin")]
+
+<PageTitle>Create Policy Plan</PageTitle>
+
+<div class="container-fluid mb-5">
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h2>Create New Policy Plan</h2>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-secondary" @onclick="GoBack">
+                <i class="bi bi-arrow-left me-1"></i> Back to Policies
+            </button>
+        </div>
+    </div>
+
+    <EditForm Model="@_model" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+        
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <!-- Basic Details -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Basic Details</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Category *</label>
+                                <InputSelect @bind-Value="_model.PolicyCategoryId" class="form-select">
+                                    <option value="">-- Select Category --</option>
+                                    @foreach (var cat in _categories)
+                                    {
+                                        <option value="@cat.PolicyCategoryId">@cat.CategoryName</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => _model.PolicyCategoryId)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">SubCategory *</label>
+                                <InputSelect @bind-Value="_model.PolicySubCategoryId" class="form-select">
+                                    <option value="">-- Select SubCategory --</option>
+                                    @foreach (var sub in GetFilteredSubCategories())
+                                    {
+                                        <option value="@sub.PolicySubCategoryId">@sub.SubCategoryName</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => _model.PolicySubCategoryId)" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Plan Code *</label>
+                                <InputText @bind-Value="_model.PlanCode" class="form-control" placeholder="e.g., BRNZ-2026" />
+                                <ValidationMessage For="@(() => _model.PlanCode)" />
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Plan Name *</label>
+                                <InputText @bind-Value="_model.PlanName" class="form-control" placeholder="e.g., Bronze Shield" />
+                                <ValidationMessage For="@(() => _model.PlanName)" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Description</label>
+                                <InputTextArea @bind-Value="_model.Description" class="form-control" rows="3" />
+                                <ValidationMessage For="@(() => _model.Description)" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial Details -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Financials & Coverage</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Premium Amount (Yearly) *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <InputNumber @bind-Value="_model.BasePremiumAmount" class="form-control" />
+                                </div>
+                                <ValidationMessage For="@(() => _model.BasePremiumAmount)" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Total Coverage *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <InputNumber @bind-Value="_model.CoverageAmount" class="form-control" />
+                                </div>
+                                <ValidationMessage For="@(() => _model.CoverageAmount)" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Duration (Months) *</label>
+                                <InputNumber @bind-Value="_model.PolicyDurationMonths" class="form-control" />
+                                <ValidationMessage For="@(() => _model.PolicyDurationMonths)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Co-Pay Percentage (%)</label>
+                                <div class="input-group">
+                                    <InputNumber @bind-Value="_model.CoPayPercentage" class="form-control" />
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <ValidationMessage For="@(() => _model.CoPayPercentage)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Deductible Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <InputNumber @bind-Value="_model.DeductibleAmount" class="form-control" />
+                                </div>
+                                <ValidationMessage For="@(() => _model.DeductibleAmount)" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Eligibility -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Eligibility</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Minimum Eligible Age *</label>
+                                <InputNumber @bind-Value="_model.MinAgeEligible" class="form-control" />
+                                <ValidationMessage For="@(() => _model.MinAgeEligible)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Maximum Eligible Age *</label>
+                                <InputNumber @bind-Value="_model.MaxAgeEligible" class="form-control" />
+                                <ValidationMessage For="@(() => _model.MaxAgeEligible)" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <!-- Benefits List -->
+                <div class="card shadow-sm mb-4 border-success">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-check-circle-fill me-2"></i> Benefits</h5>
+                        <button type="button" class="btn btn-sm btn-light text-success" @onclick="AddBenefit">
+                            <i class="bi bi-plus"></i> Add
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (!_model.Benefits.Any())
+                        {
+                            <div class="p-3 text-muted text-center">No benefits added yet.</div>
+                        }
+                        else
+                        {
+                            <ul class="list-group list-group-flush">
+                                @for (int i = 0; i < _model.Benefits.Count; i++)
+                                {
+                                    var index = i;
+                                    var benefit = _model.Benefits[index];
+                                    <li class="list-group-item bg-light border-bottom">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <strong>Benefit #@(index + 1)</strong>
+                                            <button type="button" class="btn-close" aria-label="Close" @onclick="() => RemoveBenefit(benefit)"></button>
+                                        </div>
+                                        <div class="mb-2">
+                                            <InputText @bind-Value="benefit.BenefitName" class="form-control form-control-sm" placeholder="Benefit Name" />
+                                        </div>
+                                        <div>
+                                            <InputText @bind-Value="benefit.Description" class="form-control form-control-sm" placeholder="Description" />
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+
+                <!-- Exclusions List -->
+                <div class="card shadow-sm mb-4 border-danger">
+                    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-x-circle-fill me-2"></i> Exclusions</h5>
+                        <button type="button" class="btn btn-sm btn-light text-danger" @onclick="AddExclusion">
+                            <i class="bi bi-plus"></i> Add
+                        </button>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (!_model.Exclusions.Any())
+                        {
+                            <div class="p-3 text-muted text-center">No exclusions added yet.</div>
+                        }
+                        else
+                        {
+                            <ul class="list-group list-group-flush">
+                                @for (int i = 0; i < _model.Exclusions.Count; i++)
+                                {
+                                    var index = i;
+                                    var exclusion = _model.Exclusions[index];
+                                    <li class="list-group-item bg-light border-bottom">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <strong>Exclusion #@(index + 1)</strong>
+                                            <button type="button" class="btn-close" aria-label="Close" @onclick="() => RemoveExclusion(exclusion)"></button>
+                                        </div>
+                                        <div class="mb-2">
+                                            <InputText @bind-Value="exclusion.ExclusionName" class="form-control form-control-sm" placeholder="Exclusion Name" />
+                                        </div>
+                                        <div>
+                                            <InputText @bind-Value="exclusion.Description" class="form-control form-control-sm" placeholder="Description" />
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end mb-5">
+            <button type="button" class="btn btn-secondary me-md-2" @onclick="GoBack">Cancel</button>
+            <button type="submit" class="btn btn-primary px-5" disabled="@_isSubmitting">
+                @if (_isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    <span>Saving...</span>
+                }
+                else
+                {
+                    <span><i class="bi bi-save me-1"></i> Save Policy Plan</span>
+                }
+            </button>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private CreatePolicyPlanDTO _model = new()
+    {
+        PolicyDurationMonths = 12,
+        MinAgeEligible = 0,
+        MaxAgeEligible = 65,
+        BasePremiumAmount = 0,
+        CoverageAmount = 0,
+        CoPayPercentage = 0,
+        DeductibleAmount = 0
+    };
+    
+    private bool _isSubmitting = false;
+
+    private List<PolicyCategoryDTO> _categories = new();
+    private List<PolicySubCategoryDTO> _subCategories = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var catRes = await PolicyService.GetCategoriesAsync();
+        if (catRes != null && catRes.Success && catRes.Data != null)
+        {
+            _categories = catRes.Data.ToList();
+        }
+
+        var subRes = await PolicyService.GetSubCategoriesAsync();
+        if (subRes != null && subRes.Success && subRes.Data != null)
+        {
+            _subCategories = subRes.Data.ToList();
+        }
+    }
+
+    private IEnumerable<PolicySubCategoryDTO> GetFilteredSubCategories()
+    {
+        if (string.IsNullOrEmpty(_model.PolicyCategoryId)) return Enumerable.Empty<PolicySubCategoryDTO>();
+        return _subCategories.Where(s => s.PolicyCategoryId == _model.PolicyCategoryId);
+    }
+
+    private void AddBenefit()
+    {
+        _model.Benefits.Add(new PolicyBenefitDTO());
+    }
+
+    private void RemoveBenefit(PolicyBenefitDTO benefit)
+    {
+        _model.Benefits.Remove(benefit);
+    }
+
+    private void AddExclusion()
+    {
+        _model.Exclusions.Add(new PolicyExclusionDTO());
+    }
+
+    private void RemoveExclusion(PolicyExclusionDTO exclusion)
+    {
+        _model.Exclusions.Remove(exclusion);
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        _isSubmitting = true;
+        try
+        {
+            var response = await PolicyService.CreatePlanAsync(_model);
+            if (response != null && response.Success)
+            {
+                ToastService.ShowSuccess("Policy plan created successfully.");
+                Navigation.NavigateTo("/admin/policies");
+            }
+            else
+            {
+                ToastService.ShowError(response?.Message ?? "Failed to create policy plan");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError("An error occurred: " + ex.Message);
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/admin/policies");
+    }
+}

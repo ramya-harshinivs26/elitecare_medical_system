@@ -1,0 +1,267 @@
+@page "/insuree/policies/{Id}"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Blazor.Services
+@using System.Security.Claims
+@inject PolicyManagementApiClientService PolicyService
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Insuree")]
+
+<PageTitle>Policy Details</PageTitle>
+
+<div class="container-fluid mb-5">
+    <div class="mb-4">
+        <button class="btn btn-outline-secondary" @onclick="GoBack">
+            <i class="bi bi-arrow-left me-1"></i> Back to Catalog
+        </button>
+    </div>
+
+    @if (_isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+    }
+    else if (_plan == null)
+    {
+        <div class="alert alert-danger shadow-sm">Policy plan not found.</div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <!-- Left Column: Details -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="fw-bold mb-0">@_plan.PlanName</h2>
+                            <span class="badge bg-primary px-3 py-2 fs-6">@_plan.PlanCode</span>
+                        </div>
+                        <p class="text-muted fs-5 mb-4">
+                            @(string.IsNullOrWhiteSpace(_plan.Description) ? "Comprehensive health insurance plan covering your essential medical needs." : _plan.Description)
+                        </p>
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <div class="bg-light rounded p-3 text-center border">
+                                    <div class="text-muted mb-1">Total Coverage</div>
+                                    <h3 class="text-success mb-0">@_plan.CoverageAmount.ToString("C")</h3>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="bg-light rounded p-3 text-center border">
+                                    <div class="text-muted mb-1">Yearly Premium</div>
+                                    <h3 class="text-primary mb-0">@_plan.BasePremiumAmount.ToString("C")</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="fw-bold border-bottom pb-2 mb-3">Key Terms</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6 d-flex align-items-center">
+                                <i class="bi bi-clock-history fs-4 text-secondary me-3"></i>
+                                <div>
+                                    <div class="fw-bold">Duration</div>
+                                    <div class="text-muted">@_plan.PolicyDurationMonths Months</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 d-flex align-items-center">
+                                <i class="bi bi-person-check fs-4 text-secondary me-3"></i>
+                                <div>
+                                    <div class="fw-bold">Eligibility</div>
+                                    <div class="text-muted">Ages @_plan.MinAgeEligible to @_plan.MaxAgeEligible</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 d-flex align-items-center">
+                                <i class="bi bi-cash-coin fs-4 text-secondary me-3"></i>
+                                <div>
+                                    <div class="fw-bold">Deductible</div>
+                                    <div class="text-muted">@_plan.DeductibleAmount.ToString("C")</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6 d-flex align-items-center">
+                                <i class="bi bi-pie-chart fs-4 text-secondary me-3"></i>
+                                <div>
+                                    <div class="fw-bold">Co-Pay</div>
+                                    <div class="text-muted">@_plan.CoPayPercentage.ToString("0.##")% per claim</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h5 class="fw-bold border-bottom pb-2 mb-3 text-success">Included Benefits</h5>
+                        @if (_plan.Benefits.Any())
+                        {
+                            <ul class="list-group list-group-flush mb-4">
+                                @foreach (var benefit in _plan.Benefits)
+                                {
+                                    <li class="list-group-item d-flex align-items-start px-0">
+                                        <i class="bi bi-check-circle-fill text-success me-3 mt-1"></i>
+                                        <div>
+                                            <div class="fw-bold">@benefit.BenefitName</div>
+                                            <div class="text-muted small">@benefit.Description</div>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-4">No specific benefits listed.</p>
+                        }
+
+                        <h5 class="fw-bold border-bottom pb-2 mb-3 text-danger">Exclusions (What is NOT covered)</h5>
+                        @if (_plan.Exclusions.Any())
+                        {
+                            <ul class="list-group list-group-flush mb-4">
+                                @foreach (var exclusion in _plan.Exclusions)
+                                {
+                                    <li class="list-group-item d-flex align-items-start px-0">
+                                        <i class="bi bi-x-circle-fill text-danger me-3 mt-1"></i>
+                                        <div>
+                                            <div class="fw-bold">@exclusion.ExclusionName</div>
+                                            <div class="text-muted small">@exclusion.Description</div>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-4">No specific exclusions listed.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Purchase -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 sticky-top" style="top: 20px;">
+                    <div class="card-header bg-primary text-white p-3">
+                        <h4 class="mb-0 text-center"><i class="bi bi-shield-check me-2"></i> Purchase Plan</h4>
+                    </div>
+                    <div class="card-body p-4 text-center">
+                        <h3 class="mb-3">@_plan.BasePremiumAmount.ToString("C") <span class="fs-6 text-muted fw-normal">/ yr</span></h3>
+                        <p class="text-muted mb-4">Secure your health today by purchasing this policy. Immediate coverage activation pending approval.</p>
+                        
+                        <EditForm Model="@_purchaseModel" OnValidSubmit="PurchasePolicy">
+                            <div class="mb-3 text-start">
+                                <label class="form-label fw-bold">Desired Start Date</label>
+                                <InputDate @bind-Value="_purchaseModel.PolicyStartDate" class="form-control" />
+                                <div class="form-text">Choose when you want the policy to become active.</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-3 fw-bold fs-5 shadow-sm" disabled="@_isSubmitting">
+                                @if (_isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Processing...</span>
+                                }
+                                else
+                                {
+                                    <span>Purchase Now</span>
+                                }
+                            </button>
+                        </EditForm>
+                    </div>
+                    <div class="card-footer bg-light text-center text-muted small p-3">
+                        <i class="bi bi-lock-fill me-1"></i> Secure Transaction
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    private PolicyPlanDTO? _plan;
+    private bool _isLoading = true;
+    private bool _isSubmitting = false;
+
+    // Temporary DTO for purchase form
+    public class PurchasePolicyModel
+    {
+        public DateTime PolicyStartDate { get; set; } = DateTime.Today;
+    }
+    private PurchasePolicyModel _purchaseModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            var response = await PolicyService.GetPolicyPlanByIdAsync(Id);
+            if (response != null && response.Success)
+            {
+                _plan = response.Data;
+            }
+            else
+            {
+                ToastService.ShowError("Failed to load policy details.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError("An error occurred: " + ex.Message);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task PurchasePolicy()
+    {
+        if (_plan == null) return;
+        _isSubmitting = true;
+
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var insureeNumber = authState.User.FindFirst("InsureeNumber")?.Value;
+
+            if (string.IsNullOrEmpty(insureeNumber))
+            {
+                ToastService.ShowError("User session not found. Please log in again.");
+                return;
+            }
+
+            var request = new
+            {
+                InsureeNumber = insureeNumber,
+                PolicyPlanId = _plan.PolicyPlanId,
+                PolicyStartDate = _purchaseModel.PolicyStartDate
+            };
+
+            var response = await Http.PostAsJsonAsync("api/CustomerPolicy", request);
+            var result = await response.Content.ReadFromJsonAsync<ApiResponse<object>>();
+
+            if (result != null && result.Success)
+            {
+                ToastService.ShowSuccess("Policy purchased successfully! Waiting for approval.");
+                Navigation.NavigateTo("/insuree/dashboard");
+            }
+            else
+            {
+                ToastService.ShowError(result?.Message ?? "Failed to purchase policy.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowError("An error occurred: " + ex.Message);
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/insuree/policies");
+    }
+}

@@ -1,0 +1,278 @@
+@page "/review-dashboard"
+@using MedicalInsurance.Application.DTO
+@using MedicalInsurance.Application.DTOs.Reporting
+@using MedicalInsuranceClaim.Domain.Enums
+@using MedicalInsurance.Blazor.Services
+@using Microsoft.Extensions.Logging
+@inject HttpClient Http
+@inject ReportApiClientService ReportService
+@inject NavigationManager Navigation
+@inject ILogger<ClaimReviewDashboard> Logger
+@using Microsoft.AspNetCore.Components.Authorization
+@inject Microsoft.Extensions.Localization.IStringLocalizer<MedicalInsurance.Blazor.SharedResource> Loc
+
+<PageTitle>@Loc["ReviewDashboard.Title"] - EliteCare</PageTitle>
+
+<div class="container-fluid py-4 px-md-5">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 text-gradient fw-bold m-0">@Loc["ReviewDashboard.Title"]</h1>
+            <p class="text-muted-custom">@Loc["ReviewDashboard.Subtitle"]</p>
+        </div>
+        <div class="glass-pill px-3 py-2">
+            <span class="pulse-indicator"></span>
+            <span class="text-small">Medical Review Team</span>
+        </div>
+    </div>
+
+    <!-- Alert Banner -->
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <div class="alert @(alertIsSuccess ? "alert-success-custom" : "alert-danger-custom") alert-dismissible fade show mb-4 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <span class="alert-icon mr-2">@(alertIsSuccess ? "✓" : "⚠")</span>
+                <div>@alertMessage</div>
+            </div>
+            <button type="button" class="btn-close-custom" @onclick="ClearAlert">×</button>
+        </div>
+    }
+
+    <!-- Metrics Row -->
+    @if (metrics != null)
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card bg-success text-white h-100 shadow-sm border-0 fade-in">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="card-title text-uppercase fw-bold mb-0">Total Approved Amount</h6>
+                            <i class="bi bi-check-circle fs-4 text-white-50"></i>
+                        </div>
+                        <h3 class="fw-bold mb-0">@metrics.TotalApprovedAmount.ToString("C")</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-info text-white h-100 shadow-sm border-0 fade-in" style="animation-delay: 0.1s;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="card-title text-uppercase fw-bold mb-0">Total Partially Approved Amount</h6>
+                            <i class="bi bi-shield-check fs-4 text-white-50"></i>
+                        </div>
+                        <h3 class="fw-bold mb-0">@metrics.TotalPartiallyApprovedAmount.ToString("C")</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="custom-card shadow-lg p-4 mb-4 fade-in">
+                <h5 class="fw-bold mb-3">Pending Claims Inbox</h5>
+                <p class="text-muted-custom mb-4">Select a claim to assign it to yourself and start the review process.</p>
+
+                @if (isLoading)
+                {
+                    <div class="d-flex justify-content-center py-5">
+                        <div class="spinner-border text-primary-custom" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                }
+                else if (pendingClaims == null || !pendingClaims.Any())
+                {
+                    <div class="text-center py-5 text-muted border border-dashed rounded-custom">
+                        <span class="display-3">📥</span>
+                        <h5 class="mt-3">Inbox Empty</h5>
+                        <p class="text-small px-3">There are no pending claims waiting for review at this time.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-custom table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Claim Number</th>
+                                    <th>Policy Number</th>
+                                    <th>Submission Date</th>
+                                    <th>Claim Amount</th>
+                                    <th>Current Status</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var claim in pendingClaims)
+                                {
+                                    <tr>
+                                        <td class="fw-bold text-primary-custom">@claim.ClaimNumber</td>
+                                        <td>@claim.PolicyNumber</td>
+                                        <td>@claim.ClaimDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                        <td class="fw-bold">₹@claim.ClaimAmount.ToString("N2")</td>
+                                        <td>
+                                            <span class="badge @GetStatusBadgeClass(claim.ClaimStatus)">
+                                                @claim.ClaimStatus
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            @if (claim.ClaimStatus == ClaimStatus.Submitted)
+                                            {
+                                                <button class="btn-custom btn-secondary-custom btn-sm" @onclick="() => AssignAndStartReview(claim.ClaimNumber)" disabled="@isAssigning">
+                                                    Assign to Me
+                                                </button>
+                                            }
+                                            else if (claim.ClaimStatus == ClaimStatus.UnderReview)
+                                            {
+                                                <button class="btn-custom btn-primary-custom btn-sm" @onclick="() => ContinueReview(claim.ClaimNumber)">
+                                                    Continue Review
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<ClaimResponseDTO>? pendingClaims;
+    private DashboardMetricsDTO? metrics;
+    private bool isLoading = true;
+    private bool isAssigning = false;
+    private string alertMessage = string.Empty;
+    private bool alertIsSuccess = true;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthStateTask { get; set; } = default!;
+    private string currentUserId = "reviewer-001"; // Simulated user id for demo purposes
+
+    protected override async Task OnInitializedAsync()
+    {
+        Logger.LogInformation("Initializing Claim Review Dashboard");
+        await LoadPendingClaims();
+        await LoadMetrics();
+    }
+
+    private async Task LoadMetrics()
+    {
+        try
+        {
+            metrics = await ReportService.GetDashboardMetricsAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading metrics");
+            Console.WriteLine($"Error loading metrics: {ex.Message}");
+        }
+    }
+
+    private void ClearAlert()
+    {
+        alertMessage = string.Empty;
+    }
+
+    private async Task LoadPendingClaims()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetAsync("api/claims/pending");
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResult = await response.Content.ReadFromJsonAsync<ApiResponse<List<ClaimResponseDTO>>>();
+                if (apiResult != null && apiResult.Success)
+                {
+                    pendingClaims = apiResult.Data;
+                }
+            }
+            else
+            {
+                alertIsSuccess = false;
+                alertMessage = "Failed to load pending claims.";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Communication error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task AssignAndStartReview(string claimNumber)
+    {
+        isAssigning = true;
+        alertMessage = string.Empty;
+
+        try
+        {
+            // 1. Assign to current user
+            var assignDto = new AssignClaimReviewDTO
+            {
+                ClaimNumber = claimNumber,
+                ReviewerUserId = currentUserId,
+                AssignedByUserId = currentUserId
+            };
+
+            var assignResponse = await Http.PostAsJsonAsync("api/claim-review/assign", assignDto);
+            
+            if (assignResponse.IsSuccessStatusCode)
+            {
+                // 2. Start Review
+                var startResponse = await Http.PostAsync($"api/claim-review/start-review/{claimNumber}", null);
+                
+                if (startResponse.IsSuccessStatusCode)
+                {
+                    Navigation.NavigateTo($"/review-detail/{claimNumber}");
+                }
+                else
+                {
+                    alertIsSuccess = false;
+                    alertMessage = "Claim assigned, but failed to start review.";
+                }
+            }
+            else
+            {
+                alertIsSuccess = false;
+                alertMessage = "Failed to assign claim.";
+            }
+        }
+        catch (Exception ex)
+        {
+            alertIsSuccess = false;
+            alertMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isAssigning = false;
+        }
+    }
+
+    private void ContinueReview(string claimNumber)
+    {
+        Navigation.NavigateTo($"/review-detail/{claimNumber}");
+    }
+
+    private string GetStatusBadgeClass(ClaimStatus status)
+    {
+        return status switch
+        {
+            ClaimStatus.Submitted => "bg-warning text-dark",
+            ClaimStatus.UnderReview => "bg-info text-dark",
+            ClaimStatus.Approved => "bg-success-custom",
+            ClaimStatus.PartiallyApproved => "bg-primary text-white",
+            ClaimStatus.Rejected => "bg-danger-custom",
+            _ => "bg-secondary"
+        };
+    }
+}
