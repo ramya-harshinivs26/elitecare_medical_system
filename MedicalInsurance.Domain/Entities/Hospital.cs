@@ -5,7 +5,12 @@ namespace MedicalInsurance.Domain.Entities
 {
     public class Hospital
     {
-        public int HospitalId { get; set; }
+/*        public int HospitalId { get; set; }
+ *        
+ *        
+*/      ///<summary>
+        //Hospital code is atuo generated...
+        ///</summary> 
         public string HospitalCode { get; set; } = string.Empty;
         public string HospitalName { get; set; } = string.Empty;
         public string RegistrationNumber { get; set; } = string.Empty;
